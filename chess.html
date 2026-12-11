@@ -1,1608 +1,1560 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#101827">
-<meta name="description" content="Play chess against the computer, locally with a friend, or online.">
-<title>Chess Arena</title>
+ <!DOCTYPE html>
+ <html lang="en">
+ <head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+ <meta name="theme-color" content="#101827">
+ <meta name="description" content="Play chess against the computer, locally with a friend, or online.">
+ <title>Chess Arena</title>
+ <style>
+ *{box-sizing:border-box}
+ :root{
+   --bg:#101827;--panel:#1b2738;--panel2:#243247;
+   --gold:#e5b653;--text:#f8fafc;--muted:#aab7c8;
+   --green:#22c55e;--red:#ef4444;--line:#304057;
+   --shadow:0 18px 45px rgba(0,0,0,.22);
+ }
+ body{
+   margin:0;background:radial-gradient(ellipse at top,#1c2c43 0%,var(--bg) 55%);
+   color:var(--text);font-family:Arial,Helvetica,sans-serif;min-height:100vh;
+ }
+ button,input,select{font:inherit}
+ button{cursor:pointer}
+ .app{max-width:1050px;margin:auto;padding:14px 14px 90px}
+ header{
+   display:flex;justify-content:space-between;align-items:center;
+   gap:12px;margin-bottom:18px
+ }
+ .logo{font-size:23px;font-weight:900;color:var(--gold)}
+ .logo span{color:white}
+ .status-pill{
+   background:#26364a;border-radius:30px;padding:8px 12px;
+   color:#dbeafe;font-size:12px
+ }
+ .nav{
+   display:grid;grid-template-columns:repeat(4,1fr);
+   gap:7px;background:#172235;padding:6px;border-radius:15px;
+   margin-bottom:16px
+ }
+ .nav button{
+   border:0;background:transparent;color:var(--muted);
+   padding:12px 4px;border-radius:10px;font-weight:700
+ }
+ .nav button.active{background:var(--gold);color:#172235}
+ .page{display:none}
+ .page.active{display:block}
+ .panel{
+   background:linear-gradient(145deg,rgba(31,45,65,.98),rgba(24,36,54,.98));
+   border:1px solid var(--line);border-radius:17px;padding:16px;
+   margin-bottom:14px;box-shadow:var(--shadow)
+ }
+ .panel h2{margin:0 0 12px;font-size:18px}
+ .muted{color:var(--muted);font-size:13px;line-height:1.5}
+ .game-layout{
+   display:grid;grid-template-columns:minmax(0,1fr) 300px;
+   gap:16px;align-items:start
+ }
+ .board-wrap{width:100%;max-width:620px;margin:auto}
+ .player-bar{
+   display:flex;align-items:center;justify-content:space-between;
+   padding:10px 12px;background:var(--panel);border-radius:12px;
+   margin:8px 0;font-size:14px
+ }
+ .player-bar.current{border:1px solid var(--gold)}
+ .board{
+   display:grid;grid-template-columns:repeat(8,1fr);
+   width:100%;aspect-ratio:1/1;border:4px solid #80613b;
+   border-radius:5px;overflow:hidden;touch-action:manipulation
+ }
+ .square{
+   position:relative;display:flex;align-items:center;
+   justify-content:center;aspect-ratio:1/1;border:0;padding:0;
+   font-family:"Segoe UI Symbol","DejaVu Sans",serif;
+   font-size:clamp(23px,7vw,58px);line-height:1;
+ }
+ .light{background:#f0d9b5}
+ .dark{background:#b58863}
+ .square.selected{box-shadow:inset 0 0 0 5px #facc15}
+ .square.last{background:#c4c85a}
+ .square.check{background:#e75b5b}
+ .square.white-piece{color:#fffdf4;text-shadow:1px 2px 2px #222}
+ .square.black-piece{color:#171717;text-shadow:0 1px 1px #fff}
+ .square .dot{
+   position:absolute;width:27%;height:27%;border-radius:50%;
+   background:#166534;opacity:.55
+ }
+ .square .capture{
+   position:absolute;inset:4%;border:5px solid #166534;
+   border-radius:50%;opacity:.5
+ }
+ .square .coord{
+   position:absolute;font-family:Arial;font-size:10px;
+   color:#333;left:3px;top:2px
+ }
+ .controls{
+   display:flex;gap:8px;flex-wrap:wrap;margin-top:12px
+ }
+ .btn{
+   border:0;border-radius:10px;padding:11px 15px;
+   background:var(--gold);color:#172235;font-weight:800
+ }
+ .btn.secondary{background:#334155;color:white}
+ .btn.danger{background:#7f2933;color:white}
+ .btn:disabled{opacity:.4;cursor:not-allowed}
+ .btn{transition:transform .15s ease,filter .15s ease,box-shadow .15s ease}
+ .btn:active{transform:scale(.97)}
+ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+ .square{user-select:none;-webkit-tap-highlight-color:transparent}
+ .square:focus{z-index:1;outline:3px solid #facc15;outline-offset:-3px}
+ .nav button{transition:background .15s ease,color .15s ease}
+ .info-box{border:1px solid #2b3b52}
+ .full{width:100%}
+ .info-box{
+   background:#111c2c;border:1px solid #334155;border-radius:12px;padding:14px;
+   margin-top:12px;font-size:14px;line-height:1.5;transition:background .2s,border-color .2s,box-shadow .2s
+ }
+ .info-box.check-warning{background:#422006;border-color:#f59e0b;box-shadow:0 0 0 2px #f59e0b33}
+ .info-box.checkmate-warning{background:#450a0a;border-color:#ef4444;box-shadow:0 0 0 2px #ef444433}
+ #gameStatus{display:flex;align-items:center;gap:8px;font-size:16px}
+ #gameStatus .status-icon{font-size:20px}
+ .info-box.check-warning #gameStatus{color:#fcd34d}
+ .info-box.checkmate-warning #gameStatus{color:#fca5a5}
+ #gameMessage{margin-top:5px}
+ .move-list{
+   max-height:300px;overflow:auto;display:flex;
+   flex-direction:column;gap:5px
+ }
+ .move-row{
+   display:grid;grid-template-columns:35px 1fr 1fr;
+   gap:8px;background:#111c2c;padding:9px;border-radius:8px;
+   font-size:13px
+ }
+ .move-row span:first-child{color:var(--muted)}
+ input,select{
+   width:100%;background:#111c2c;color:white;
+   border:1px solid #40516a;border-radius:10px;
+   padding:12px;margin:7px 0 12px;outline:none
+ }
+ label{font-size:13px;color:var(--muted)}
+ .room-code{
+   font-size:28px;letter-spacing:5px;color:var(--gold);
+   font-weight:900;text-align:center;padding:15px;
+   background:#111c2c;border-radius:12px;margin:12px 0
+ }
+ .promo-modal{
+   display:none;position:fixed;inset:0;background:#000b;
+   z-index:20;align-items:center;justify-content:center;padding:20px
+ }
+ .promo-modal.show{display:flex}
+ .promo-card{
+   background:#1b2738;padding:22px;border-radius:18px;
+   width:min(350px,100%);text-align:center
+ }
+ .promo-options{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+ .promo-options button{font-size:35px;padding:10px 0}
+ .toast{
+   position:fixed;bottom:85px;left:50%;transform:translateX(-50%);
+   background:#26364a;color:white;padding:12px 18px;
+   border-radius:12px;z-index:50;display:none;
+   max-width:90%;text-align:center;font-size:13px
+ }
+ footer{text-align:center;color:#64748b;font-size:11px;margin-top:20px}
+ @media(max-width:760px){
+   .game-layout{grid-template-columns:1fr}
+   .side-panel{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+   .side-panel .panel{margin:0}
+   .game-layout{gap:12px}
+ }
+ @media(max-width:420px){
+   .app{padding:10px 9px 90px}
+   .side-panel{grid-template-columns:1fr}
+   .nav button{font-size:12px;padding:11px 2px}
+   .logo{font-size:19px}.status-pill{font-size:10px;padding:7px 9px}
+   .board{border-width:3px}.square{font-size:clamp(25px,10vw,48px)}
+ }
+ .profile-gate{position:fixed;inset:0;z-index:100;background:#0b1220;display:flex;align-items:center;justify-content:center;padding:20px}
+ .profile-card{width:min(440px,100%);background:var(--panel);border:1px solid #40516a;border-radius:22px;padding:24px;box-shadow:0 25px 80px #0008}
+ .profile-card h1{margin:0 0 8px;color:var(--gold)}
+ .emoji-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:10px 0 18px}
+ .emoji-grid button{font-size:25px;border:1px solid #40516a;background:#111c2c;border-radius:12px;padding:9px}
+ .emoji-grid button.active{outline:2px solid var(--gold);background:#39445a}
+ .home-welcome{font-size:clamp(22px,4vw,30px);font-weight:900;margin:4px 0 14px}
+ .home-welcome span{color:var(--gold)}
+ .mode-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+ .mode-card{background:linear-gradient(145deg,#26364a,#172235);border:1px solid #40516a;border-radius:16px;padding:18px 14px;text-align:left;color:white;min-height:145px}
+ .mode-card .mode-icon{font-size:30px;display:block;margin-bottom:10px}
+ .mode-card strong{display:block;margin-bottom:5px}
+ .player-bar{gap:8px;min-height:52px}
+ .player-ident{display:flex;align-items:center;gap:8px;min-width:0}
+ .player-ident strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .player-captured{font-size:20px;letter-spacing:1px;flex:1;text-align:right;min-height:24px;overflow:hidden}
+ .online-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.8fr);gap:14px;align-items:start}
+ .online-chat{display:flex;flex-direction:column;min-height:420px}
+ .chat-messages{height:300px;overflow:auto;background:#111c2c;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+ .chat-bubble{max-width:88%;padding:9px 12px;border-radius:12px;background:#26364a;overflow-wrap:anywhere}
+ .chat-bubble.mine{align-self:flex-end;background:#725a2c}
+ .chat-bubble small{display:block;color:#cbd5e1;font-size:10px;margin-bottom:3px}
+ .chat-compose{display:flex;gap:8px;margin-top:10px}
+ .chat-compose input{margin:0;min-width:0}
+ .chat-compose button{white-space:nowrap}
+ .chat-tab{display:flex;align-items:center;justify-content:space-between}
 
-<style>
-*{box-sizing:border-box}
-:root{
-  --bg:#101827;--panel:#1b2738;--panel2:#243247;
-  --gold:#e5b653;--text:#f8fafc;--muted:#aab7c8;
-  --green:#22c55e;--red:#ef4444;--line:#304057;
-  --shadow:0 18px 45px rgba(0,0,0,.22);
-}
-body{
-  margin:0;background:radial-gradient(ellipse at top,#1c2c43 0%,var(--bg) 55%);
-  color:var(--text);font-family:Arial,Helvetica,sans-serif;min-height:100vh;
-}
-button,input,select{font:inherit}
-button{cursor:pointer}
-.app{max-width:1050px;margin:auto;padding:14px 14px 90px}
-header{
-  display:flex;justify-content:space-between;align-items:center;
-  gap:12px;margin-bottom:18px
-}
-.logo{font-size:23px;font-weight:900;color:var(--gold)}
-.logo span{color:white}
-.status-pill{
-  background:#26364a;border-radius:30px;padding:8px 12px;
-  color:#dbeafe;font-size:12px
-}
-.nav{
-  display:grid;grid-template-columns:repeat(4,1fr);
-  gap:7px;background:#172235;padding:6px;border-radius:15px;
-  margin-bottom:16px
-}
-.nav button{
-  border:0;background:transparent;color:var(--muted);
-  padding:12px 4px;border-radius:10px;font-weight:700
-}
-.nav button.active{background:var(--gold);color:#172235}
-.page{display:none}
-.page.active{display:block}
-.panel{
-  background:linear-gradient(145deg,rgba(31,45,65,.98),rgba(24,36,54,.98));
-  border:1px solid var(--line);border-radius:17px;padding:16px;
-  margin-bottom:14px;box-shadow:var(--shadow)
-}
-.panel h2{margin:0 0 12px;font-size:18px}
-.muted{color:var(--muted);font-size:13px;line-height:1.5}
-.game-layout{
-  display:grid;grid-template-columns:minmax(0,1fr) 300px;
-  gap:16px;align-items:start
-}
-.board-wrap{width:100%;max-width:620px;margin:auto}
-.player-bar{
-  display:flex;align-items:center;justify-content:space-between;
-  padding:10px 12px;background:var(--panel);border-radius:12px;
-  margin:8px 0;font-size:14px
-}
-.player-bar.current{border:1px solid var(--gold)}
-.board{
-  display:grid;grid-template-columns:repeat(8,1fr);
-  width:100%;aspect-ratio:1/1;border:4px solid #80613b;
-  border-radius:5px;overflow:hidden;touch-action:manipulation
-}
-.square{
-  position:relative;display:flex;align-items:center;
-  justify-content:center;aspect-ratio:1/1;border:0;padding:0;
-  font-family:"Segoe UI Symbol","DejaVu Sans",serif;
-  font-size:clamp(23px,7vw,58px);line-height:1;
-}
-.light{background:#f0d9b5}
-.dark{background:#b58863}
-.square.selected{box-shadow:inset 0 0 0 5px #facc15}
-.square.last{background:#c4c85a}
-.square.check{background:#e75b5b}
-.square.white-piece{color:#fffdf4;text-shadow:1px 2px 2px #222}
-.square.black-piece{color:#171717;text-shadow:0 1px 1px #fff}
-.square .dot{
-  position:absolute;width:27%;height:27%;border-radius:50%;
-  background:#166534;opacity:.55
-}
-.square .capture{
-  position:absolute;inset:4%;border:5px solid #166534;
-  border-radius:50%;opacity:.5
-}
-.square .coord{
-  position:absolute;font-family:Arial;font-size:10px;
-  color:#333;left:3px;top:2px
-}
-.controls{
-  display:flex;gap:8px;flex-wrap:wrap;margin-top:12px
-}
-.btn{
-  border:0;border-radius:10px;padding:11px 15px;
-  background:var(--gold);color:#172235;font-weight:800
-}
-.btn.secondary{background:#334155;color:white}
-.btn.danger{background:#7f2933;color:white}
-.btn:disabled{opacity:.4;cursor:not-allowed}
-.btn{transition:transform .15s ease,filter .15s ease,box-shadow .15s ease}
-.btn:active{transform:scale(.97)}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.square{user-select:none;-webkit-tap-highlight-color:transparent}
-.square:focus{z-index:1;outline:3px solid #facc15;outline-offset:-3px}
-.nav button{transition:background .15s ease,color .15s ease}
-.info-box{border:1px solid #2b3b52}
-.full{width:100%}
-.info-box{
-  background:#111c2c;border:1px solid #334155;border-radius:12px;padding:14px;
-  margin-top:12px;font-size:14px;line-height:1.5;transition:background .2s,border-color .2s,box-shadow .2s
-}
-.info-box.check-warning{background:#422006;border-color:#f59e0b;box-shadow:0 0 0 2px #f59e0b33}
-.info-box.checkmate-warning{background:#450a0a;border-color:#ef4444;box-shadow:0 0 0 2px #ef444433}
-#gameStatus{display:flex;align-items:center;gap:8px;font-size:16px}
-#gameStatus .status-icon{font-size:20px}
-.info-box.check-warning #gameStatus{color:#fcd34d}
-.info-box.checkmate-warning #gameStatus{color:#fca5a5}
-#gameMessage{margin-top:5px}
-.move-list{
-  max-height:300px;overflow:auto;display:flex;
-  flex-direction:column;gap:5px
-}
-.move-row{
-  display:grid;grid-template-columns:35px 1fr 1fr;
-  gap:8px;background:#111c2c;padding:9px;border-radius:8px;
-  font-size:13px
-}
-.move-row span:first-child{color:var(--muted)}
-input,select{
-  width:100%;background:#111c2c;color:white;
-  border:1px solid #40516a;border-radius:10px;
-  padding:12px;margin:7px 0 12px;outline:none
-}
-label{font-size:13px;color:var(--muted)}
-.room-code{
-  font-size:28px;letter-spacing:5px;color:var(--gold);
-  font-weight:900;text-align:center;padding:15px;
-  background:#111c2c;border-radius:12px;margin:12px 0
-}
-.promo-modal{
-  display:none;position:fixed;inset:0;background:#000b;
-  z-index:20;align-items:center;justify-content:center;padding:20px
-}
-.promo-modal.show{display:flex}
-.promo-card{
-  background:#1b2738;padding:22px;border-radius:18px;
-  width:min(350px,100%);text-align:center
-}
-.promo-options{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.promo-options button{font-size:35px;padding:10px 0}
-.toast{
-  position:fixed;bottom:85px;left:50%;transform:translateX(-50%);
-  background:#26364a;color:white;padding:12px 18px;
-  border-radius:12px;z-index:50;display:none;
-  max-width:90%;text-align:center;font-size:13px
-}
-footer{text-align:center;color:#64748b;font-size:11px;margin-top:20px}
+#onlineMatchLayout{grid-template-columns:minmax(0,1fr)!important}
+.online-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;padding:5px;background:#111c2c;border:1px solid #334155;border-radius:13px}
+.online-tab{position:relative;border:0;border-radius:9px;padding:12px 10px;background:transparent;color:#aab7c8;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px}
+.online-tab.active{background:var(--gold);color:#172235;box-shadow:0 4px 12px #0003}
+.online-tab .unread-badge{background:#ef4444;color:#fff;border-radius:20px;padding:2px 7px;font-size:11px;line-height:1.4;font-weight:900}
+.online-tab-panel{display:none;min-width:0}
+.online-tab-panel.active{display:block}
+#onlineChatPanel{min-height:420px}
+#onlineChatPanel .chat-messages{height:330px;min-height:220px}
+#onlineBoardPanel .panel{margin-bottom:0}
 @media(max-width:760px){
-  .game-layout{grid-template-columns:1fr}
-  .side-panel{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .side-panel .panel{margin:0}
-  .game-layout{gap:12px}
-}
-@media(max-width:420px){
-  .app{padding:10px 9px 90px}
-  .side-panel{grid-template-columns:1fr}
-  .nav button{font-size:12px;padding:11px 2px}
-  .logo{font-size:19px}.status-pill{font-size:10px;padding:7px 9px}
-  .board{border-width:3px}.square{font-size:clamp(25px,10vw,48px)}
+ #onlineChatPanel{min-height:330px}
+ #onlineChatPanel .chat-messages{height:calc(100dvh - 310px);min-height:220px;max-height:460px}
 }
 
-.profile-gate{position:fixed;inset:0;z-index:100;background:#0b1220;display:flex;align-items:center;justify-content:center;padding:20px}
-.profile-card{width:min(440px,100%);background:var(--panel);border:1px solid #40516a;border-radius:22px;padding:24px;box-shadow:0 25px 80px #0008}
-.profile-card h1{margin:0 0 8px;color:var(--gold)}
-.emoji-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:10px 0 18px}
-.emoji-grid button{font-size:25px;border:1px solid #40516a;background:#111c2c;border-radius:12px;padding:9px}
-.emoji-grid button.active{outline:2px solid var(--gold);background:#39445a}
-.home-welcome{font-size:clamp(22px,4vw,30px);font-weight:900;margin:4px 0 14px}
-.home-welcome span{color:var(--gold)}
-.mode-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
-.mode-card{background:linear-gradient(145deg,#26364a,#172235);border:1px solid #40516a;border-radius:16px;padding:18px 14px;text-align:left;color:white;min-height:145px}
-.mode-card .mode-icon{font-size:30px;display:block;margin-bottom:10px}
-.mode-card strong{display:block;margin-bottom:5px}
-.player-bar{gap:8px;min-height:52px}
-.player-ident{display:flex;align-items:center;gap:8px;min-width:0}
-.player-ident strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.player-captured{font-size:20px;letter-spacing:1px;flex:1;text-align:right;min-height:24px;overflow:hidden}
-.online-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.8fr);gap:14px;align-items:start}
-.online-chat{display:flex;flex-direction:column;min-height:420px}
-.chat-messages{height:300px;overflow:auto;background:#111c2c;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
-.chat-bubble{max-width:88%;padding:9px 12px;border-radius:12px;background:#26364a;overflow-wrap:anywhere}
-.chat-bubble.mine{align-self:flex-end;background:#725a2c}
-.chat-bubble small{display:block;color:#cbd5e1;font-size:10px;margin-bottom:3px}
-.chat-compose{display:flex;gap:8px;margin-top:10px}
-.chat-compose input{margin:0;min-width:0}
-.chat-compose button{white-space:nowrap}
-.chat-tab{display:flex;align-items:center;justify-content:space-between}
-.unread-badge{background:#ef4444;color:white;border-radius:20px;padding:2px 8px;font-size:11px;font-weight:800}
-.win-count{font-size:11px;color:#fbbf24;margin-left:4px}
-@media(max-width:760px){.mode-cards{grid-template-columns:1fr}.online-layout{grid-template-columns:1fr}.online-chat{min-height:330px}.chat-messages{height:220px}}
-
-
-.nav{display:none!important}
-.mode-card{cursor:pointer;touch-action:manipulation}\n.screen-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
-.screen-toolbar strong{color:var(--gold)}
-#onlineLobbyWrap{max-width:620px;margin:0 auto}
-#onlineGameView .online-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr);gap:14px;align-items:start}
-#onlineGameView .online-chat{min-width:0}
-@media(max-width:760px){#onlineGameView .online-layout{grid-template-columns:1fr}.screen-toolbar strong{font-size:14px}}
-</style>
-</head>
-
-<body>
-
-<div class="profile-gate" id="profileGate">
-  <div class="profile-card">
-    <h1>Welcome to Chess Arena ♟</h1>
-    <p class="muted">Create your player profile to start playing. Your profile and wins are saved on this device.</p>
-    <label for="profileName">Your name</label>
-    <input id="profileName" maxlength="18" placeholder="Enter your name" autocomplete="nickname">
-    <label>Choose your emoji</label>
-    <div class="emoji-grid" id="emojiGrid">
-      <button type="button" class="active" data-emoji="😊">😊</button><button type="button" data-emoji="😎">😎</button>
-      <button type="button" data-emoji="🤓">🤓</button><button type="button" data-emoji="🦁">🦁</button>
-      <button type="button" data-emoji="🐼">🐼</button><button type="button" data-emoji="🐯">🐯</button>
-      <button type="button" data-emoji="🦊">🦊</button><button type="button" data-emoji="🐸">🐸</button>
-      <button type="button" data-emoji="🚀">🚀</button><button type="button" data-emoji="🔥">🔥</button>
-      <button type="button" data-emoji="👑">👑</button><button type="button" data-emoji="⭐">⭐</button>
-    </div>
-    <button class="btn full" type="button" onclick="saveProfile()">Start Playing</button>
-  </div>
-</div>
-
-<div class="app">
-
-<header>
-  <div class="logo" id="headerGreeting">♟ CHESS <span>ARENA</span></div>
-  <div class="status-pill" id="connectionStatus">● Offline</div>
-</header>
-
-<!-- GAME SECTION -->
-<section class="page active" id="page-home">
-  <div class="home-welcome" id="homeWelcome">Hi, <span>Player</span> 👋</div>
-  <div class="mode-cards">
-    <button class="mode-card" onclick="startMode('ai')"><span class="mode-icon">🤖</span><strong>Play with AI</strong><span class="muted">Challenge the computer</span></button>
-    <button class="mode-card" onclick="startMode('local')"><span class="mode-icon">👥</span><strong>Play with local friend</strong><span class="muted">Two players, one device</span></button>
-    <button class="mode-card" onclick="openOnlineLobby()"><span class="mode-icon">🌐</span><strong>Play with online friend</strong><span class="muted">Create or join a room</span></button>
-  </div>
-
-  <div id="onlineLobbyWrap" style="display:none">
-<div class="panel" id="onlineLobby">
-    <h2>🌐 Online Multiplayer</h2>
-    <p class="muted">Create a room and share its code with your friend. Both players need an internet connection.</p>
-
-    <button class="btn full" onclick="createRoom()">Create New Room</button>
-    <div class="room-code" id="roomCode">------</div>
-    <button class="btn secondary full" onclick="copyRoom()">Copy Room Code</button>
-
-    <hr style="border-color:#334155;margin:20px 0">
-
-    <h2>Join a Room</h2>
-    <label>Enter your friend's room code</label>
-    <input id="joinCode" maxlength="6" placeholder="Example: A7K92B">
-    <button class="btn full" onclick="joinRoom()">Join Room</button>
-
-    <div class="info-box" id="onlineMessage">
-      Not connected to another player.
-    </div>
-    <br>
-    <button class="btn danger full" onclick="disconnectOnline()">Disconnect</button>
-  </div>
-  </div>
-</section>
-<section class="page" id="page-game">
-  <div class="screen-toolbar">
-    <button class="btn secondary" onclick="goHome()">← Home</button>
-    <strong id="gameScreenTitle">Chess Match</strong>
-    <button class="btn secondary" onclick="flipBoard()">⇅ Flip</button>
-  </div>
-  <div id="standardGameView">
-  <div class="game-layout">
-    <div>
-      <div class="board-wrap">
-        <div class="player-bar" id="blackBar">
-          <div class="player-ident"><span>♚</span><strong id="blackPlayer">Waiting for player</strong><small class="win-count" id="blackWins">🏆 0</small></div>
-          <div class="player-captured" id="blackCaptured" aria-label="Black captured pieces">—</div>
-        </div>
-
-        <div class="board" id="chessBoard"></div>
-
-        <div class="player-bar current" id="whiteBar">
-          <div class="player-ident"><span>♔</span><strong id="whitePlayer">You</strong><small class="win-count" id="whiteWins">🏆 0</small></div>
-          <div class="player-captured" id="whiteCaptured" aria-label="White captured pieces">—</div>
-        </div>
-
-        <div class="info-box" id="gameInfoBox" role="status" aria-live="assertive">
-          <strong id="gameStatus">Loading chess engine...</strong>
-          <div class="muted" id="gameMessage">Please wait.</div>
-        </div>
-
-        <div class="controls">
-          <button class="btn secondary" onclick="undoMove()">↶ Undo</button>
-          <button class="btn secondary" onclick="flipBoard()">⇅ Flip</button>
-          <button class="btn" onclick="newGame()">＋ New Game</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="side-panel">
-      <div class="panel">
-        <h2>Game mode</h2>
-        <p class="muted">Choose how you want to play.</p>
-        <button class="btn full" onclick="startMode('ai')">Play vs Computer</button>
-        <br><br>
-        <button class="btn secondary full" onclick="startMode('local')">Two Players · Same Device</button>
-        <div class="muted" id="modeInfo" style="margin-top:12px">Mode: Computer</div>
-      </div>
-
-
-    </div>
-  </div>
-  </div>
-  <div id="onlineGameView" style="display:none">
-<div class="online-layout" id="onlineMatchLayout" style="display:none">
-    <div class="panel">
-      <h2>♟ Online game board</h2>
-      <div class="board-wrap">
-        <div class="player-bar" id="onlineBlackBar"><div class="player-ident">♚ <strong id="onlineBlackPlayer">Waiting for player</strong></div><div class="player-captured" id="onlineBlackCaptured">—</div></div>
-        <div class="board" id="onlineChessBoard"></div>
-        <div class="player-bar" id="onlineWhiteBar"><div class="player-ident">♔ <strong id="onlineWhitePlayer">Waiting for player</strong></div><div class="player-captured" id="onlineWhiteCaptured">—</div></div>
-        <div class="info-box"><strong id="onlineGameStatus">Waiting for opponent</strong><div class="muted" id="onlineGameMessage">Create or join a room to begin.</div></div>
-      </div>
-    </div>
-    <div class="panel online-chat">
-      <h2 class="chat-tab"><span>💬 Chat</span><span class="unread-badge" id="unreadCount" style="display:none">0 new</span></h2>
-      <div class="chat-messages" id="chatMessages" aria-live="polite"><div class="muted">Your match chat will appear here.</div></div>
-      <div class="chat-compose"><input id="chatInput" maxlength="300" placeholder="Write a message..." aria-label="Chat message"><button class="btn" onclick="sendChat()">Send</button></div>
-    </div>
-  </div>
-  </div>
-</section>
-
-<!-- ONLINE SECTION -->
-
-
-<!-- HISTORY SECTION -->
-<!-- SETTINGS SECTION -->
-<footer>CHESS ARENA · PLAY · THINK · WIN</footer>
-</div>
-
-<!-- PROMOTION CHOOSER -->
-<div class="promo-modal" id="promotionModal">
-  <div class="promo-card">
-    <h2>Choose Promotion</h2>
-    <p class="muted">Select the piece for your pawn.</p>
-    <div class="promo-options">
-      <button class="btn" onclick="choosePromotion('q')">♕</button>
-      <button class="btn" onclick="choosePromotion('r')">♖</button>
-      <button class="btn" onclick="choosePromotion('b')">♗</button>
-      <button class="btn" onclick="choosePromotion('n')">♘</button>
-    </div>
-    <br>
-    <button class="btn secondary full" onclick="closePromotion()">Cancel</button>
-  </div>
-</div>
-
-<div class="toast" id="toast"></div>
-
-<script>
-/* =====================================================
-   1. LIBRARY LOADER
-   ===================================================== */
-
-function loadScript(url){
-  return new Promise(function(resolve,reject){
-    var script=document.createElement("script");
-    var settled=false;
-    var timer=setTimeout(function(){
-      if(settled)return;
-      settled=true;script.remove();
-      reject(new Error("Timed out loading "+url));
-    },12000);
-    script.src=url;
-    script.async=true;
-    script.onload=function(){
-      if(settled)return;settled=true;clearTimeout(timer);resolve(true);
-    };
-    script.onerror=function(){
-      if(settled)return;settled=true;clearTimeout(timer);script.remove();
-      reject(new Error("Could not load "+url));
-    };
-    document.head.appendChild(script);
-  });
-}
-
-async function loadChessEngine(){
-  // This app uses the classic chess.js 0.10.x API (game_over, in_check, etc.).
-  // Try several browser-ready builds of that same API.
-  var sources=[
-    "https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js",
-    "https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.2/chess.js",
-    "https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.js",
-    "https://unpkg.com/chess.js@0.10.3/chess.js",
-    "https://raw.githubusercontent.com/jhlywa/chess.js/v0.10.3/chess.js"
-  ];
-
-  if(typeof window.Chess==="function")return true;
-
-  var failures=[];
-  for(var i=0;i<sources.length;i++){
-    try{
-      await loadScript(sources[i]);
-      if(typeof window.Chess==="function"){
-        // Verify the loaded script exposes the exact API used by this app.
-        var testGame=new window.Chess();
-        if(typeof testGame.game_over==="function" &&
-           typeof testGame.in_check==="function" &&
-           typeof testGame.moves==="function") return true;
-        throw new Error("Loaded chess.js build has an incompatible API.");
-      }
-      throw new Error("Script loaded but did not expose window.Chess.");
-    }catch(error){
-      failures.push(sources[i]);
-      console.warn("Chess.js source failed:",sources[i],error);
-    }
-  }
-  throw new Error("Chess.js could not load. Failed sources: "+failures.join(", "));
-}
-
-async function loadPeerEngine(){
-  if(typeof window.Peer==="function")return true;
-  var sources=[
-    "https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js",
-    "https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js",
-    "https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"
-  ];
-  for(var i=0;i<sources.length;i++){
-    try{
-      await loadScript(sources[i]);
-      if(typeof window.Peer==="function")return true;
-    }catch(error){
-      console.warn("PeerJS CDN failed:",sources[i]);
-    }
-  }
-  throw new Error("PeerJS could not load.");
-}
-
-/* =====================================================
-   2. GAME VARIABLES
-   ===================================================== */
-
-var game=null;
-var engineReady=false;
-var selectedSquare=null;
-var legalTargets=[];
-var boardFlipped=false;
-var gameMode="ai";
-var aiColor="b";
-var difficulty=2;
-var aiBusy=false;
-var aiTimer=null;
-var pendingPromotion=null;
-var peer=null;
-var connection=null;
-var roomCode="";
-var onlineRole="";
-var onlineReady=false;
-var onlineOpponentName="Waiting for player";
-var lastMove=null;
-var playerProfile={name:"Player",emoji:"😊"};
-var unreadMessages=0;
-var onlineBoardElement=null;
-var recordedGameResult=false;
-var gameResultKey="";
-var winStats={};
-var lastAnnouncedAlert="";
-
-var pieceGlyph={
-  w:{
-    k:"♔",q:"♕",r:"♖",b:"♗",n:"♘",p:"♙"
-  },
-  b:{
-    k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟︎"
-  }
-};
-
-var pieceValue={p:100,n:320,b:330,r:500,q:900,k:20000};
-
-/* =====================================================
-   PROFILE, LOCAL STATS AND CHAT
-   ===================================================== */
-var selectedProfileEmoji="😊";
-function safeStorageGet(key){
-  try{return window.localStorage ? localStorage.getItem(key) : null;}
-  catch(error){console.warn("Local storage is unavailable:",error);return null;}
-}
-function safeStorageSet(key,value){
-  try{if(window.localStorage)localStorage.setItem(key,value);return true;}
-  catch(error){console.warn("Could not save "+key+":",error);return false;}
-}
-function loadProfile(){
-  var savedText=safeStorageGet("chessArenaProfile");
-  try{
-    var saved=JSON.parse(savedText||"null");
-    if(saved&&saved.name){playerProfile=saved;}
-    winStats=JSON.parse(safeStorageGet("chessArenaWins")||"{}")||{};
-  }catch(e){playerProfile={name:"Player",emoji:"😊"};winStats={};}
-  var gate=byId("profileGate");
-  if(gate)gate.style.display=savedText?"none":"flex";
-  selectedProfileEmoji=playerProfile.emoji||"😊";
-  updateProfileUI();
-}
-function saveProfile(){
-  var name=(byId("profileName").value||"").trim().slice(0,18);
-  if(!name){toast("Please enter your name.");return;}
-  playerProfile={name:name,emoji:selectedProfileEmoji};
-  safeStorageSet("chessArenaProfile",JSON.stringify(playerProfile));
-  byId("profileGate").style.display="none";
-  updateProfileUI();
-}
-function updateProfileUI(){
-  if(byId("headerGreeting"))byId("headerGreeting").innerHTML=playerProfile.emoji+" Hi, "+escapeHTML(playerProfile.name);
-  if(byId("homeWelcome"))byId("homeWelcome").innerHTML="Hi, <span>"+escapeHTML(playerProfile.name)+"</span> "+playerProfile.emoji;
-  if(byId("whitePlayer")&&gameMode!=="online")byId("whitePlayer").textContent=gameMode==="ai"?(aiColor==="w"?"Computer":playerProfile.name):playerProfile.name;
-  if(byId("blackPlayer")&&gameMode!=="online")byId("blackPlayer").textContent=gameMode==="ai"?(aiColor==="b"?"Computer":"Computer"): "Local friend";
-  renderWinCounts();
-}
-function escapeHTML(value){
-  return String(value).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});
-}
-function renderWinCounts(){
-  var whiteName=byId("whitePlayer")?byId("whitePlayer").textContent:playerProfile.name;
-  var blackName=byId("blackPlayer")?byId("blackPlayer").textContent:"Computer";
-  if(byId("whiteWins"))byId("whiteWins").textContent="🏆 "+Number(winStats[whiteName]||0);
-  if(byId("blackWins"))byId("blackWins").textContent="🏆 "+Number(winStats[blackName]||0);
-}
-function recordWinner(winnerColor){
-  if(recordedGameResult||!game||!game.game_over()||!game.in_checkmate())return;
-  recordedGameResult=true;
-  var winnerName;
-  if(gameMode==="ai")winnerName=winnerColor===aiColor?"Computer":playerProfile.name;
-  else if(gameMode==="local")winnerName=winnerColor==="w"?playerProfile.name:"Local friend";
-  else winnerName=winnerColor==="w"?(onlineRole==="host"?playerProfile.name:onlineOpponentName):(onlineRole==="guest"?playerProfile.name:onlineOpponentName);
-  winStats[winnerName]=Number(winStats[winnerName]||0)+1;
-  safeStorageSet("chessArenaWins",JSON.stringify(winStats));
-  renderWinCounts();
-}
-function addChatMessage(name,message,mine){
-  var box=byId("chatMessages");if(!box)return;
-  var empty=box.querySelector(".muted");if(empty)box.innerHTML="";
-  var item=document.createElement("div");item.className="chat-bubble"+(mine?" mine":"");
-  var who=document.createElement("small");who.textContent=name;
-  var body=document.createElement("div");body.textContent=message;
-  item.appendChild(who);item.appendChild(body);box.appendChild(item);box.scrollTop=box.scrollHeight;
-  // The old page-online screen was removed; the match now lives on page-game.
-  if(!mine && (!byId("page-game") || !byId("page-game").classList.contains("active"))){
-    unreadMessages++;updateUnreadBadge();
-  }
-}
-function updateUnreadBadge(){
-  var badge=byId("unreadCount");if(!badge)return;
-  badge.textContent=unreadMessages+" new";badge.style.display=unreadMessages?"inline-block":"none";
-}
-function sendChat(){
-  var input=byId("chatInput"),message=(input.value||"").trim();
-  if(!message)return;
-  if(!onlineReady){toast("Connect to an opponent before chatting.");return;}
-  sendOnline({type:"chat",name:playerProfile.name,emoji:playerProfile.emoji,message:message});
-  addChatMessage("You",message,true);input.value="";
-}
-function cleanOnlinePlayerName(name){
-  var cleaned=String(name||"").replace(/\s+/g," ").trim().slice(0,18);
-  return cleaned||"Online Player";
-}
-
-function updateOnlinePlayerNames(){
-  var waiting=onlineOpponentName||"Waiting for player";
-  var whiteName=onlineRole==="host"?playerProfile.name:waiting;
-  var blackName=onlineRole==="guest"?playerProfile.name:waiting;
-
-  if(byId("onlineWhitePlayer"))byId("onlineWhitePlayer").textContent=whiteName;
-  if(byId("onlineBlackPlayer"))byId("onlineBlackPlayer").textContent=blackName;
-  if(byId("whitePlayer"))byId("whitePlayer").textContent=whiteName;
-  if(byId("blackPlayer"))byId("blackPlayer").textContent=blackName;
-}
-
-function renderOnlineBoard(){
-  if(!game||!byId("onlineChessBoard"))return;
-  var el=byId("onlineChessBoard");
-  el.innerHTML="";
-
-  var position=game.board();
-  var rows=boardFlipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7];
-  var cols=boardFlipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7];
-
-  for(var ri=0;ri<8;ri++){
-    for(var ci=0;ci<8;ci++){
-      var r=rows[ri],c=cols[ci];
-      var squareName="abcdefgh"[c]+(8-r);
-      var piece=position[r][c];
-      var sq=document.createElement("button");
-      sq.type="button";
-      sq.className="square "+((r+c)%2===0?"light":"dark");
-      sq.dataset.square=squareName;
-      sq.setAttribute("aria-label",squareName+(piece?" "+piece.color+" "+piece.type:" empty"));
-
-      if(selectedSquare===squareName)sq.classList.add("selected");
-      if(lastMove&&(lastMove.from===squareName||lastMove.to===squareName)){
-        sq.classList.add("last");
-      }
-
-      if(piece){
-        sq.textContent=pieceGlyph[piece.color][piece.type];
-        sq.classList.add(piece.color==="w"?"white-piece":"black-piece");
-      }
-
-      if(legalTargets.indexOf(squareName)!==-1){
-        var marker=document.createElement("span");
-        marker.className=piece?"capture":"dot";
-        sq.appendChild(marker);
-      }
-
-      if(ci===0){
-        var rank=document.createElement("span");
-        rank.className="coord";
-        rank.textContent=8-r;
-        sq.appendChild(rank);
-      }
-      if(ri===7){
-        var file=document.createElement("span");
-        file.className="coord";
-        file.style.left="auto";file.style.right="3px";
-        file.style.top="auto";file.style.bottom="2px";
-        file.textContent="abcdefgh"[c];
-        sq.appendChild(file);
-      }
-
-      sq.addEventListener("click",function(){onSquareClick(this.dataset.square);});
-      el.appendChild(sq);
-    }
-  }
-
-  if(game.in_check()){
-    var boardState=game.board();
-    for(var rr=0;rr<8;rr++){
-      for(var cc=0;cc<8;cc++){
-        var currentPiece=boardState[rr][cc];
-        if(currentPiece&&currentPiece.type==="k"&&currentPiece.color===game.turn()){
-          var kingSquare="abcdefgh"[cc]+(8-rr);
-          var checked=el.querySelector('[data-square="'+kingSquare+'"]');
-          if(checked)checked.classList.add("check");
-        }
-      }
-    }
-  }
-
-  byId("onlineGameStatus").textContent=game.in_checkmate()?"Checkmate!":game.in_check()?"Check!":game.turn()==="w"?"White to move":"Black to move";
-  byId("onlineGameMessage").textContent=game.in_checkmate()?(game.turn()==="w"?"Black wins.":"White wins."):"";
-  byId("onlineWhiteCaptured").textContent=byId("whiteCaptured").textContent;
-  byId("onlineBlackCaptured").textContent=byId("blackCaptured").textContent;
-  updateOnlinePlayerNames();
-}
-
-function markOnlineChatRead(){unreadMessages=0;updateUnreadBadge();}
-
-/* =====================================================
-   3. COMMON UI FUNCTIONS
-   ===================================================== */
-
-function byId(id){return document.getElementById(id)}
-
-function toast(message){
-  var el=byId("toast");
-  if(!el)return;
-  el.textContent=message;
-  el.style.display="block";
-  clearTimeout(toast.timer);
-  toast.timer=setTimeout(function(){el.style.display="none"},2400);
-}
-
-function showPage(name){
-  document.querySelectorAll(".page").forEach(function(p){p.classList.remove("active");});
-  var target=byId("page-"+name);
-  if(target)target.classList.add("active");
-  if(name==="home")markOnlineChatRead();
-}
-function goHome(){
-  if(gameMode==="online"&&onlineReady){toast("Disconnect from the online match before leaving.");return;}
-  showPage("home");
-}
-function openOnlineLobby(){
-  byId("onlineLobbyWrap").style.display="block";
-  byId("onlineLobbyWrap").scrollIntoView({behavior:"smooth",block:"start"});
-}
-function openGameScreen(){
-  byId("standardGameView").style.display=gameMode==="online"?"none":"block";
-  byId("onlineGameView").style.display=gameMode==="online"?"block":"none";
-  byId("gameScreenTitle").textContent=gameMode==="online"?"Online Match":gameMode==="local"?"Local Match":"Computer Match";
-  showPage("game");
-  if(gameMode==="online")renderOnlineBoard();
-}
-function setStatus(text,message){
-  if(byId("gameStatus"))byId("gameStatus").textContent=text;
-  if(byId("gameMessage"))byId("gameMessage").textContent=message||"";
-}
-
-function updateConnectionStatus(text){
-  var el=byId("connectionStatus");
-  if(el)el.textContent=text;
-}
-
-/* =====================================================
-   4. STARTUP
-   ===================================================== */
-
-async function initialize(){
-  loadProfile();
-  document.querySelectorAll("#emojiGrid button").forEach(function(btn){
-    btn.addEventListener("click",function(){
-      selectedProfileEmoji=this.dataset.emoji;
-      document.querySelectorAll("#emojiGrid button").forEach(function(b){b.classList.toggle("active",b===btn);});
-    });
-  });
-  if(byId("profileName"))byId("profileName").value=playerProfile.name==="Player"?"":playerProfile.name;
-  setStatus("Loading chess engine...","Trying available Chess.js sources.");
-
-  try{
-    await loadChessEngine();
-    game=new Chess();
-    engineReady=true;
-
-    setStatus("Ready to play","Select a piece and then a highlighted square.");
-    renderAll();
-    updateModeInfo();
-    toast("Chess engine loaded successfully.");
-  }catch(error){
-    console.error(error);
-    setStatus("Chess engine unavailable","Chess.js could not be downloaded. Check your internet connection or script-blocking settings, then retry.");
-    if(byId("chessBoard")){
-      byId("chessBoard").innerHTML=
-        '<div style="grid-column:1/-1;padding:30px;text-align:center;color:white">Chess.js could not load.<br><br>Connect to the internet and press Retry.</div>';
-    }
-    var retry=document.createElement("button");
-    retry.className="btn full";
-    retry.type="button";
-    retry.textContent="↻ Retry loading chess engine";
-    retry.style.marginTop="12px";
-    retry.onclick=function(){location.reload();};
-    var boardWrap=document.querySelector(".board-wrap");
-    if(boardWrap && !byId("retryChessEngine")){retry.id="retryChessEngine";boardWrap.appendChild(retry);}
-    toast("Chess.js failed to load.");
-  }
-}
-
-/* =====================================================
-   5. BOARD RENDERING
-   ===================================================== */
-
-function renderBoard(){
-  if(!game)return;
-  var board=byId("chessBoard");
-  board.innerHTML="";
-
-  var position=game.board();
-  var rows=boardFlipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7];
-  var cols=boardFlipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7];
-
-  for(var ri=0;ri<8;ri++){
-    for(var ci=0;ci<8;ci++){
-      var r=rows[ri],c=cols[ci];
-      var squareName="abcdefgh"[c]+(8-r);
-      var piece=position[r][c];
-      var square=document.createElement("button");
-
-      square.type="button";
-      square.className="square "+((r+c)%2===0?"light":"dark");
-      square.dataset.square=squareName;
-      square.setAttribute("aria-label",squareName+(piece?" "+piece.color+" "+piece.type:" empty"));
-
-      if(selectedSquare===squareName)square.classList.add("selected");
-
-      if(lastMove&&(lastMove.from===squareName||lastMove.to===squareName)){
-        square.classList.add("last");
-      }
-
-      if(piece){
-        square.textContent=pieceGlyph[piece.color][piece.type];
-        square.classList.add(piece.color==="w"?"white-piece":"black-piece");
-      }
-
-      if(legalTargets.indexOf(squareName)!==-1){
-        var marker=document.createElement("span");
-        marker.className=piece?"capture":"dot";
-        square.appendChild(marker);
-      }
-
-      if(ci===0){
-        var coord=document.createElement("span");
-        coord.className="coord";
-        coord.textContent=8-r;
-        square.appendChild(coord);
-      }
-      if(ri===7){
-        var fileCoord=document.createElement("span");
-        fileCoord.className="coord";
-        fileCoord.style.left="auto";fileCoord.style.right="3px";
-        fileCoord.style.top="auto";fileCoord.style.bottom="2px";
-        fileCoord.textContent="abcdefgh"[c];
-        square.appendChild(fileCoord);
-      }
-
-      square.onclick=function(){
-        onSquareClick(this.dataset.square);
-      };
-
-      board.appendChild(square);
-    }
-  }
-
-  var checkedKing=null;
-  if(game.in_check()){
-    var b=game.board();
-    for(var rr=0;rr<8;rr++){
-      for(var cc=0;cc<8;cc++){
-        var p=b[rr][cc];
-        if(p&&p.type==="k"&&p.color===game.turn()){
-          checkedKing="abcdefgh"[cc]+(8-rr);
-        }
-      }
-    }
-    if(checkedKing){
-      var checkSquare=board.querySelector('[data-square="'+checkedKing+'"]');
-      if(checkSquare)checkSquare.classList.add("check");
-    }
-  }
-}
-
-function renderStatus(){
-  if(!game)return;
-
-  var text="";
-  var message="";
-  var alertType="";
-  var sideName=game.turn()==="w"?"White":"Black";
-
-  if(game.in_checkmate()){
-    text="CHECKMATE!";
-    message=(game.turn()==="w"?"Black":"White")+" wins. The "+sideName+" king has no legal escape.";
-    alertType="checkmate";
-  }else if(game.in_stalemate()){
-    text="Draw — Stalemate";
-    message="No legal moves are available.";
-  }else if(game.insufficient_material()){
-    text="Draw — Insufficient Material";
-    message="Neither side has enough material to checkmate.";
-  }else if(game.in_threefold_repetition()){
-    text="Draw — Threefold Repetition";
-    message="The same position has occurred three times.";
-  }else if(game.in_draw()){
-    text="Game drawn";
-    message="The game has ended in a draw.";
-  }else{
-    text=sideName+" to move";
-    if(game.in_check()){
-      text="CHECK! "+sideName+" king is under attack";
-      message="Your king is in check. Move the king, block the attack, or capture the attacking piece.";
-      alertType="check";
-    }else{
-      message="Choose a legal move.";
-    }
-  }
-
-  if(gameMode==="ai"&&!game.game_over()&&game.turn()===aiColor&&aiBusy){
-    text="Computer thinking...";
-    message="Please wait for the computer's move.";
-  }
-
-  var infoBox=byId("gameInfoBox");
-  if(infoBox){
-    infoBox.classList.toggle("check-warning",alertType==="check");
-    infoBox.classList.toggle("checkmate-warning",alertType==="checkmate");
-  }
-  var statusEl=byId("gameStatus");
-  if(statusEl){
-    statusEl.innerHTML="";
-    if(alertType){
-      var icon=document.createElement("span");
-      icon.className="status-icon";
-      icon.textContent=alertType==="checkmate"?"♟":"⚠";
-      statusEl.appendChild(icon);
-    }
-    statusEl.appendChild(document.createTextNode(text));
-  }
-  if(byId("gameMessage"))byId("gameMessage").textContent=message;
-
-  // Announce only once for each checked position, not on every UI refresh.
-  if(alertType){
-    var alertKey=alertType+":"+game.fen();
-    if(alertKey!==lastAnnouncedAlert){
-      lastAnnouncedAlert=alertKey;
-      toast(alertType==="checkmate"?"♟ CHECKMATE! "+message:"⚠ CHECK! "+sideName+" king is under attack!");
-    }
-  }
-
-  if(byId("whiteBar"))byId("whiteBar").classList.toggle("current",game.turn()==="w"&&!game.game_over());
-  if(byId("blackBar"))byId("blackBar").classList.toggle("current",game.turn()==="b"&&!game.game_over());
-}
-function renderHistory(){
-  // History panel is intentionally not part of the two-screen interface.
-  // Keep this function safe if the panel is added back in a later version.
-  var container=byId("moveHistory");
-  if(!container || !game)return;
-  var history=game.history();
-  container.innerHTML="";
-
-  if(history.length===0){
-    container.innerHTML='<div class="muted">No moves yet.</div>';
-    return;
-  }
-
-  for(var i=0;i<history.length;i+=2){
-    var row=document.createElement("div");
-    row.className="move-row";
-
-    var number=document.createElement("span");
-    number.textContent=(Math.floor(i/2)+1)+".";
-
-    var white=document.createElement("span");
-    white.textContent=history[i]||"";
-
-    var black=document.createElement("span");
-    black.textContent=history[i+1]||"";
-
-    row.appendChild(number);
-    row.appendChild(white);
-    row.appendChild(black);
-    container.appendChild(row);
-  }
-
-  container.scrollTop=container.scrollHeight;
-}
-
-function renderCaptured(){
-  var history=game.history({verbose:true});
-  var whiteTaken=[];
-  var blackTaken=[];
-
-  history.forEach(function(move){
-    if(move.captured){
-      var capturedColor=move.color==="w"?"b":"w";
-      var glyph=pieceGlyph[capturedColor][move.captured];
-      if(move.color==="w")whiteTaken.push(glyph);
-      else blackTaken.push(glyph);
-    }
-  });
-
-  byId("whiteCaptured").textContent=whiteTaken.join(" ")||"—";
-  byId("blackCaptured").textContent=blackTaken.join(" ")||"—";
-  if(gameMode==="online")renderOnlineBoard();
-}
-
-function renderAll(){
-  if(!game)return;
-  renderBoard();
-  renderStatus();
-  renderHistory();
-  renderCaptured();
-}
-
-/* =====================================================
-   6. PLAYER MOVEMENT
-   ===================================================== */
-
-function clearSelection(){
-  selectedSquare=null;
-  legalTargets=[];
-}
-
-function renderActiveBoard(){
-  if(gameMode==="online")renderOnlineBoard();
-  else renderBoard();
-}
-
-function onSquareClick(square){
-  if(!engineReady||!game||game.game_over()||aiBusy)return;
-
-  if(gameMode==="online"&&!onlineReady){
-    toast("Waiting for the other player.");
-    return;
-  }
-
-  if(gameMode==="online"&&
-     ((onlineRole==="host"&&game.turn()!=="w")||
-      (onlineRole==="guest"&&game.turn()!=="b"))){
-    toast("Wait for your opponent's move.");
-    return;
-  }
-
-  if(gameMode==="ai"&&game.turn()===aiColor){
-    toast("Wait for the computer.");
-    return;
-  }
-
-  var piece=game.get(square);
-
-  if(selectedSquare){
-    if(square===selectedSquare){
-      clearSelection();
-      renderActiveBoard();
-      return;
-    }
-
-    var legal=game.moves({square:selectedSquare,verbose:true});
-    var matching=legal.filter(function(m){return m.to===square});
-
-    if(matching.length){
-      var promotionMove=matching.find(function(m){return m.promotion});
-      if(promotionMove){
-        pendingPromotion={from:selectedSquare,to:square};
-        openPromotion();
-        return;
-      }
-      makeMove(selectedSquare,square);
-      return;
-    }
-  }
-
-  if(piece&&piece.color===game.turn()){
-    selectedSquare=square;
-    legalTargets=game.moves({square:square,verbose:true}).map(function(m){return m.to});
-  }else{
-    clearSelection();
-  }
-
-  renderActiveBoard();
-}
-
-function makeMove(from,to,promotion){
-  if(!game)return false;
-
-  var move={from:from,to:to};
-  if(promotion)move.promotion=promotion;
-
-  var result=game.move(move);
-  if(!result){
-    toast("Illegal move.");
-    return false;
-  }
-
-  lastMove={from:result.from,to:result.to};
-  clearSelection();
-  closePromotion();
-
-  renderAll();
-
-  if(gameMode==="online"){
-    sendOnlineMove(result.san);
-  }
-
-  if(gameMode==="ai"&&!game.game_over()){
-    if(game.turn()===aiColor)scheduleAI();
-  }
-
-  return true;
-}
-
-function openPromotion(){
-  byId("promotionModal").classList.add("show");
-}
-
-function closePromotion(){
-  byId("promotionModal").classList.remove("show");
-  pendingPromotion=null;
-}
-
-function choosePromotion(piece){
-  if(!pendingPromotion)return;
-  var move=pendingPromotion;
-  closePromotion();
-  makeMove(move.from,move.to,piece);
-}
-
-/* =====================================================
-   7. COMPUTER PLAYER
-   ===================================================== */
-
-function evaluatePosition(chess){
-  var board=chess.board();
-  var score=0;
-
-  for(var r=0;r<8;r++){
-    for(var c=0;c<8;c++){
-      var p=board[r][c];
-      if(!p)continue;
-
-      var value=pieceValue[p.type]||0;
-      var center=3.5-Math.abs(3.5-c)+3.5-Math.abs(3.5-r);
-      value+=center*3;
-
-      score+=p.color==="w"?value:-value;
-    }
-  }
-
-  return score;
-}
-
-function minimax(chess,depth,alpha,beta,maximizing){
-  if(depth===0||chess.game_over()){
-    if(chess.in_checkmate()){
-      return chess.turn()==="w"?-100000:100000;
-    }
-    return evaluatePosition(chess);
-  }
-
-  var moves=chess.moves({verbose:true});
-
-  if(maximizing){
-    var best=-Infinity;
-    for(var i=0;i<moves.length;i++){
-      var next=new Chess(chess.fen());
-      next.move(moves[i].san);
-      var score=minimax(next,depth-1,alpha,beta,false);
-      best=Math.max(best,score);
-      alpha=Math.max(alpha,best);
-      if(beta<=alpha)break;
-    }
-    return best;
-  }else{
-    var bestMin=Infinity;
-    for(var j=0;j<moves.length;j++){
-      var nextMin=new Chess(chess.fen());
-      nextMin.move(moves[j].san);
-      var scoreMin=minimax(nextMin,depth-1,alpha,beta,true);
-      bestMin=Math.min(bestMin,scoreMin);
-      beta=Math.min(beta,bestMin);
-      if(beta<=alpha)break;
-    }
-    return bestMin;
-  }
-}
-
-function chooseAIMove(){
-  var moves=game.moves({verbose:true});
-  if(!moves.length)return null;
-
-  if(difficulty===1){
-    return moves[Math.floor(Math.random()*moves.length)];
-  }
-
-  var bestMove=null;
-  var bestScore=aiColor==="w"?-Infinity:Infinity;
-  var depth=difficulty===2?2:3;
-
-  for(var i=0;i<moves.length;i++){
-    var copy=new Chess(game.fen());
-    copy.move(moves[i].san);
-
-    var score=minimax(
-      copy,depth-1,-Infinity,Infinity,copy.turn()==="w"
-    );
-
-    if(aiColor==="w"&&score>bestScore){
-      bestScore=score;
-      bestMove=moves[i];
-    }
-
-    if(aiColor==="b"&&score<bestScore){
-      bestScore=score;
-      bestMove=moves[i];
-    }
-  }
-
-  return bestMove||moves[Math.floor(Math.random()*moves.length)];
-}
-
-function scheduleAI(){
-  if(aiTimer)clearTimeout(aiTimer);
-  aiBusy=true;
-  renderStatus();
-
-  aiTimer=setTimeout(function(){
-    if(!game||game.game_over()||game.turn()!==aiColor){
-      aiBusy=false;
-      return;
-    }
-
-    try{
-      var move=chooseAIMove();
-      aiBusy=false;
-
-      if(move){
-        makeMove(move.from,move.to,move.promotion);
-      }else{
-        renderAll();
-      }
-    }catch(error){
-      console.error("AI error:",error);
-      aiBusy=false;
-      toast("Computer move failed.");
-      renderAll();
-    }
-  },350);
-}
-
-/* =====================================================
-   8. GAME MODES AND CONTROLS
-   ===================================================== */
-
-function startMode(mode){
-  if(!engineReady)return;
-
-  if(gameMode==="online")disconnectOnline();
-
-  if(aiTimer)clearTimeout(aiTimer);
-  aiBusy=false;
-  gameMode=mode;
-  newGame();
-  updateModeInfo();
-  openGameScreen();
-}
-
-function updateModeInfo(){
-  var text=gameMode==="ai"?"Computer":gameMode==="local"?"Two players":"Online";
-  if(byId("modeInfo"))byId("modeInfo").textContent="Mode: "+text;
-
-  byId("whitePlayer").textContent=
-    gameMode==="ai"?(aiColor==="w"?"Computer":playerProfile.name):
-    gameMode==="online"?(onlineRole==="host"?playerProfile.name:onlineOpponentName):
-    playerProfile.name;
-
-  byId("blackPlayer").textContent=
-    gameMode==="ai"?(aiColor==="b"?"Computer":playerProfile.name):
-    gameMode==="online"?(onlineRole==="guest"?playerProfile.name:onlineOpponentName):
-    "Local friend";
-  renderWinCounts();
-  if(gameMode==="online"){
-    updateOnlinePlayerNames();
-    renderOnlineBoard();
-  }
-}
-
-function newGame(){
-  if(!engineReady)return;
-  if(gameMode==="online"&&onlineRole==="guest"){
-    toast("Only the room host can restart the online match.");
-    return;
-  }
-
-  if(aiTimer)clearTimeout(aiTimer);
-  aiBusy=false;
-  game.reset();
-  recordedGameResult=false;
-  lastMove=null;
-  clearSelection();
-  closePromotion();
-
-  if(gameMode==="ai" && byId("playColor")){
-    aiColor=byId("playColor").value;
-  }
-
-  renderAll();
-  updateModeInfo();
-
-  if(gameMode==="ai"&&game.turn()===aiColor){
-    scheduleAI();
-  }
-
-  if(gameMode==="online"&&onlineReady&&onlineRole==="host"){
-    sendOnline({type:"restart"});
-  }
-}
-
-function undoMove(){
-  if(!engineReady||!game)return;
-
-  if(gameMode==="online"){
-    toast("Undo is disabled in online matches.");
-    return;
-  }
-
-  if(aiTimer)clearTimeout(aiTimer);
-  aiBusy=false;
-
-  if(gameMode==="ai"){
-    // Undo the human/computer pair when the computer has replied;
-    // otherwise undo the pending human move only.
-    if(game.turn()===aiColor){
-      if(game.history().length)game.undo();
-    }else{
-      if(game.history().length)game.undo();
-      if(game.history().length)game.undo();
-    }
-  }else if(game.history().length){
-    game.undo();
-  }
-
-  lastMove=null;
-  clearSelection();
-  renderAll();
-}
-
-function flipBoard(){
-  boardFlipped=!boardFlipped;
-  renderActiveBoard();
-}
-
-function applySettings(){
-  if(byId("difficulty"))difficulty=Number(byId("difficulty").value);
-  if(byId("playColor"))aiColor=byId("playColor").value;
-  startMode("ai");
-  toast("Settings applied.");
-}
-
-/* =====================================================
-   9. ONLINE MULTIPLAYER
-   ===================================================== */
-
-function randomRoomCode(){
-  return Math.random().toString(36).substring(2,8).toUpperCase();
-}
-
-async function createRoom(){
-  if(!engineReady)return;
-
-  disconnectOnline();
-
-  try{
-    await loadPeerEngine();
-
-    roomCode=randomRoomCode();
-    onlineRole="host";
-    onlineOpponentName="Waiting for player";
-    gameMode="online";
-    aiBusy=false;
-    lastMove=null;
-    game.reset();
-    recordedGameResult=false;
-    unreadMessages=0;updateUnreadBadge();
-    byId("onlineMatchLayout").style.display="none";
-    clearSelection();
-    renderAll();
-    updateModeInfo();
-
-    peer=new Peer("chess-arena-"+roomCode);
-
-    byId("roomCode").textContent=roomCode;
-    byId("onlineMessage").textContent="Creating room...";
-
-    peer.on("open",function(){
-      byId("onlineMessage").textContent="Room created. Share the code with your friend.";
-      updateConnectionStatus("● Room ready");
-      toast("Room created.");
-    });
-
-    peer.on("connection",function(conn){
-      if(connection){
-        conn.close();
-        return;
-      }
-      connection=conn;
-      setupConnection();
-    });
-
-    peer.on("error",function(error){
-      console.error(error);
-      byId("onlineMessage").textContent="Connection error: "+error.type;
-      toast("Online connection error.");
-    });
-
-    showPage("home");
-  }catch(error){
-    console.error(error);
-    toast("Unable to load online service. Check internet.");
-  }
-}
-
-async function joinRoom(){
-  if(!engineReady)return;
-
-  var code=byId("joinCode").value.trim().toUpperCase();
-
-  if(code.length!==6){
-    toast("Enter a valid 6-character room code.");
-    return;
-  }
-
-  disconnectOnline();
-
-  try{
-    await loadPeerEngine();
-
-    roomCode=code;
-    onlineRole="guest";
-    onlineOpponentName="Waiting for player";
-    gameMode="online";
-    aiBusy=false;
-    lastMove=null;
-    game.reset();
-    recordedGameResult=false;
-    unreadMessages=0;updateUnreadBadge();
-    byId("onlineMatchLayout").style.display="none";
-    clearSelection();
-    renderAll();
-    updateModeInfo();
-
-    peer=new Peer();
-
-    byId("onlineMessage").textContent="Connecting to room...";
-    byId("onlineMatchLayout").style.display="none";
-    updateConnectionStatus("● Connecting");
-
-    peer.on("open",function(){
-      connection=peer.connect("chess-arena-"+roomCode);
-      setupConnection();
-    });
-
-    peer.on("error",function(error){
-      console.error(error);
-      byId("onlineMessage").textContent="Unable to connect: "+error.type;
-      toast("Could not join room.");
-    });
-
-    showPage("home");
-  }catch(error){
-    console.error(error);
-    toast("Unable to load online service.");
-  }
-}
-
-function setupConnection(){
-  if(!connection)return;
-
-  connection.on("open",function(){
-    onlineReady=true;
-    byId("onlineMatchLayout").style.display="grid";
-    byId("onlineLobbyWrap").style.display="none";
-    unreadMessages=0;updateUnreadBadge();
-    updateConnectionStatus("● Connected");
-    openGameScreen();
-    byId("onlineMessage").textContent="Connected! You are playing online.";
-    toast("Opponent connected.");
-
-    sendOnline({type:"hello",name:playerProfile.name,emoji:playerProfile.emoji});
-    if(onlineRole==="host"){
-      sendOnline({type:"init",fen:game.fen(),name:playerProfile.name,emoji:playerProfile.emoji});
-    }
-  });
-
-  connection.on("data",function(data){
-    receiveOnline(data);
-  });
-
-  connection.on("close",function(){
-    onlineReady=false;
-    updateConnectionStatus("● Disconnected");
-    byId("onlineMessage").textContent="Opponent disconnected.";
-    toast("Opponent disconnected.");
-  });
-
-  connection.on("error",function(error){
-    console.error(error);
-    toast("Online connection error.");
-  });
-}
-
-function sendOnline(data){
-  if(connection&&connection.open){
-    connection.send(data);
-  }
-}
-
-function sendOnlineMove(san){
-  sendOnline({type:"move",san:san});
-}
-
-function receiveOnline(data){
-  if(!data||!data.type)return;
-
-  if(data.type==="hello"){
-    onlineOpponentName=cleanOnlinePlayerName(data.name);
-    updateOnlinePlayerNames();
-    renderWinCounts();
-    renderOnlineBoard();
-    return;
-  }
-
-  if(data.type==="init"){
-    if(onlineRole==="guest"&&data.name){
-      onlineOpponentName=cleanOnlinePlayerName(data.name);
-      updateOnlinePlayerNames();
-    }
-    if(onlineRole==="guest"&&data.fen){
-      game.load(data.fen);
-      renderAll();
-      renderOnlineBoard();
-    }
-    return;
-  }
-
-  if(data.type==="move"){
-    if(!data.san)return;
-    var move=game.move(data.san);
-
-    if(!move){
-      toast("Received an invalid move. Match may be out of sync.");
-      return;
-    }
-
-    lastMove={from:move.from,to:move.to};
-    clearSelection();
-    renderAll();
-    renderOnlineBoard();
-    return;
-  }
-
-  if(data.type==="chat"){
-    if(typeof data.name==="string"&&data.name.trim()){
-      onlineOpponentName=cleanOnlinePlayerName(data.name);
-      updateOnlinePlayerNames();
-      renderWinCounts();
-    }
-    if(typeof data.message==="string"&&data.message.length<=300){
-      addChatMessage((data.emoji||"")+" "+(data.name||onlineOpponentName),data.message,false);
-    }
-    return;
-  }
-
-  if(data.type==="restart"){
-    game.reset();
-    recordedGameResult=false;
-    lastMove=null;
-    clearSelection();
-    renderAll();
-    renderOnlineBoard();
-    toast("Opponent restarted the game.");
-  }
-}
-
-function copyRoom(){
-  if(!roomCode){
-    toast("Create a room first.");
-    return;
-  }
-
-  if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(roomCode).then(function(){
-      toast("Room code copied.");
-    }).catch(function(){
-      window.prompt("Copy this room code:",roomCode);
-    });
-  }else{
-    window.prompt("Copy this room code:",roomCode);
-  }
-}
-
-function disconnectOnline(){
-  onlineReady=false;
-
-  if(connection){
-    try{connection.close()}catch(error){}
-    connection=null;
-  }
-
-  if(peer){
-    try{peer.destroy()}catch(error){}
-    peer=null;
-  }
-
-  roomCode="";
-  onlineRole="";
-  onlineOpponentName="Waiting for player";
-  if(gameMode==="online"){
-    gameMode="local";
-    if(byId("modeInfo"))updateModeInfo();
-  }
-
-  if(byId("roomCode"))byId("roomCode").textContent="------";
-  if(byId("onlineMessage"))byId("onlineMessage").textContent="Not connected to another player.";
-  if(byId("onlineLobbyWrap"))byId("onlineLobbyWrap").style.display="block";
-  if(byId("onlineGameView"))byId("onlineGameView").style.display="none";
-  if(byId("standardGameView"))byId("standardGameView").style.display="block";
-  if(byId("onlineMatchLayout"))byId("onlineMatchLayout").style.display="none";
-  if(byId("page-game"))byId("page-game").classList.remove("active");
-  if(byId("page-home"))byId("page-home").classList.add("active");
-  updateConnectionStatus("● Offline");
-}
-
-/* =====================================================
-   10. INITIALIZE
-   ===================================================== */
-
-if(document.readyState==="loading"){
-  document.addEventListener("DOMContentLoaded",initialize,{once:true});
-}else{
-  initialize();
-}
-document.addEventListener("keydown",function(e){
-  if(e.key==="Enter"&&document.activeElement===byId("chatInput"))sendChat();
-});
-</script>
-</body>
-</html>
-
+ .unread-badge{background:#ef4444;color:white;border-radius:20px;padding:2px 8px;font-size:11px;font-weight:800}
+ .win-count{font-size:11px;color:#fbbf24;margin-left:4px}
+ @media(max-width:760px){.mode-cards{grid-template-columns:1fr}.online-layout{grid-template-columns:1fr}.online-chat{min-height:330px}.chat-messages{height:220px}}
+ .nav{display:none!important}
+ .mode-card{cursor:pointer;touch-action:manipulation}\n.screen-toolbar{display:flex;align-items:center;justify-content:evenly;gap:10px;margin-bottom:14px}
+ .screen-toolbar strong{color:var(--gold)}
+ #onlineLobbyWrap{max-width:620px;margin:0 auto}
+ #onlineGameView .online-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr);gap:14px;align-items:start}
+ #onlineGameView .online-chat{min-width:0}
+ @media(max-width:760px){#onlineGameView .online-layout{grid-template-columns:1fr}.screen-toolbar strong{font-size:14px}}
+ </style>
+ </head>
+ <body>
+ <div class="profile-gate" id="profileGate">
+   <div class="profile-card">
+     <h1>Welcome to Chess Arena ♟</h1>
+     <p class="muted">Create your player profile to start playing. Your profile and wins are saved on this device.</p>
+     <label for="profileName">Your name</label>
+     <input id="profileName" maxlength="18" placeholder="Enter your name" autocomplete="nickname">
+     <label>Choose your emoji</label>
+     <div class="emoji-grid" id="emojiGrid">
+       <button type="button" class="active" data-emoji="😊">😊</button><button type="button" data-emoji="😎">😎</button>
+       <button type="button" data-emoji="🤓">🤓</button><button type="button" data-emoji="🦁">🦁</button>
+       <button type="button" data-emoji="🐼">🐼</button><button type="button" data-emoji="🐯">🐯</button>
+       <button type="button" data-emoji="🦊">🦊</button><button type="button" data-emoji="🐸">🐸</button>
+       <button type="button" data-emoji="🚀">🚀</button><button type="button" data-emoji="🔥">🔥</button>
+       <button type="button" data-emoji="👑">👑</button><button type="button" data-emoji="⭐">⭐</button>
+     </div>
+     <button class="btn full" type="button" onclick="saveProfile()">Start Playing</button>
+   </div>
+ </div>
+ <div class="app">
+ <header>
+   <div class="logo" id="headerGreeting">♟ CHESS <span>ARENA</span></div>
+   <div class="status-pill" id="connectionStatus">● Offline</div>
+ </header>
+ <!-- GAME SECTION -->
+ <section class="page active" id="page-home">
+   <div class="home-welcome" id="homeWelcome">Hi, <span>Player</span> 👋</div>
+   <div class="mode-cards">
+     <button class="mode-card" onclick="startMode('ai')"><span class="mode-icon">🤖</span><strong>Play with AI</strong><span class="muted">Challenge the computer</span></button>
+     <button class="mode-card" onclick="startMode('local')"><span class="mode-icon">👥</span><strong>Play with local friend</strong><span class="muted">Two players, one device</span></button>
+     <button class="mode-card" onclick="openOnlineLobby()"><span class="mode-icon">🌐</span><strong>Play with online friend</strong><span class="muted">Create or join a room</span></button>
+   </div>
+   <div id="onlineLobbyWrap" style="display:none">
+ <div class="panel" id="onlineLobby">
+     <h2>🌐 Online Multiplayer</h2>
+     <p class="muted">Create a room and share its code with your friend. Both players need an internet connection.</p>
+     <button class="btn full" onclick="createRoom()">Create New Room</button>
+     <div class="room-code" id="roomCode">------</div>
+     <button class="btn secondary full" onclick="copyRoom()">Copy Room Code</button>
+     <hr style="border-color:#334155;margin:20px 0">
+     <h2>Join a Room</h2>
+     <label>Enter your friend's room code</label>
+     <input id="joinCode" maxlength="6" placeholder="Example: A7K92B">
+     <button class="btn full" onclick="joinRoom()">Join Room</button>
+     <div class="info-box" id="onlineMessage">
+       Not connected to another player.
+     </div>
+     <button class="btn danger full" onclick="disconnectOnline()">Disconnect</button>
+   </div>
+   </div>
+ </section>
+ <section class="page" id="page-game">
+   <div class="screen-toolbar">
+     <button class="btn secondary" onclick="goHome()">← Home</button>
+     <strong id="gameScreenTitle">Chess Match</strong>
+     <button class="btn secondary" onclick="flipBoard()">⇅ Flip</button>
+   </div>
+   <div id="standardGameView">
+   <div class="game-layout">
+     <div>
+       <div class="board-wrap">
+         <div class="player-bar" id="blackBar">
+           <div class="player-ident"><span>♚</span><strong id="blackPlayer">Waiting for player</strong><small class="win-count" id="blackWins">🏆 0</small></div>
+           <div class="player-captured" id="blackCaptured" aria-label="Black captured pieces">—</div>
+         </div>
+         <div class="board" id="chessBoard"></div>
+         <div class="player-bar current" id="whiteBar">
+           <div class="player-ident"><span>♔</span><strong id="whitePlayer">You</strong><small class="win-count" id="whiteWins">🏆 0</small></div>
+           <div class="player-captured" id="whiteCaptured" aria-label="White captured pieces">—</div>
+         </div>
+         <div class="info-box" id="gameInfoBox" role="status" aria-live="assertive">
+           <strong id="gameStatus">Loading chess engine...</strong>
+           <div class="muted" id="gameMessage">Please wait.</div>
+         </div>
+         <div class="controls">
+           <button class="btn secondary" onclick="undoMove()">↶ Undo</button>
+           <button class="btn secondary" onclick="flipBoard()">⇅ Flip</button>
+           <button class="btn" onclick="newGame()">＋ New Game</button>
+         </div>
+       </div>
+     </div>
+     <div class="side-panel">
+       <div class="panel">
+         <h2>Game mode</h2>
+         <p class="muted">Choose how you want to play.</p>
+         <button class="btn full" onclick="startMode('ai')">Play vs Computer</button>
+         <br><br>
+         <button class="btn secondary full" onclick="startMode('local')">Two Players · Same Device</button>
+         <div class="muted" id="modeInfo" style="margin-top:12px">Mode: Computer</div>
+       </div>
+     </div>
+   </div>
+   </div>
+   <div id="onlineGameView" style="display:none">
+   <div id="onlineMatchLayout" style="display:none">
+   <div class="online-tabs" role="tablist" aria-label="Online match sections">
+     <button type="button" class="online-tab active" id="onlineBoardTab" role="tab" aria-selected="true" aria-controls="onlineBoardPanel" onclick="switchOnlineTab('board')">♟ Board</button>
+     <button type="button" class="online-tab" id="onlineChatTab" role="tab" aria-selected="false" aria-controls="onlineChatPanel" onclick="switchOnlineTab('chat')">
+       💬 Chat <span class="unread-badge" id="unreadCount" style="display:none">0</span>
+     </button>
+   </div>
+   <div class="online-tab-panel active" id="onlineBoardPanel" role="tabpanel" aria-labelledby="onlineBoardTab">
+     <div class="panel">
+       <h2>♟ Online game board</h2>
+       <div class="board-wrap">
+         <div class="player-bar" id="onlineBlackBar"><div class="player-ident">♚ <strong id="onlineBlackPlayer">Waiting for player</strong></div><div class="player-captured" id="onlineBlackCaptured">—</div></div>
+         <div class="board" id="onlineChessBoard"></div>
+         <div class="player-bar" id="onlineWhiteBar"><div class="player-ident">♔ <strong id="onlineWhitePlayer">Waiting for player</strong></div><div class="player-captured" id="onlineWhiteCaptured">—</div></div>
+         <div class="info-box"><strong id="onlineGameStatus">Waiting for opponent</strong><div class="muted" id="onlineGameMessage">Create or join a room to begin.</div></div>
+       </div>
+     </div>
+   </div>
+   <div class="online-tab-panel" id="onlineChatPanel" role="tabpanel" aria-labelledby="onlineChatTab">
+     <div class="panel online-chat">
+       <h2>💬 Match Chat</h2>
+       <p class="muted">Messages from your opponent appear here.</p>
+       <div class="chat-messages" id="chatMessages" aria-live="polite"><div class="muted">Your match chat will appear here.</div></div>
+       <div class="chat-compose">
+         <input id="chatInput" maxlength="300" placeholder="Write a message..." aria-label="Chat message">
+         <button class="btn" type="button" onclick="sendChat()">Send</button>
+       </div>
+     </div>
+   </div>
+   </div>
+ </div>
+ </section>
+ <!-- ONLINE SECTION -->
+ <!-- HISTORY SECTION -->
+ <!-- SETTINGS SECTION -->
+ <footer>CHESS ARENA · PLAY · THINK · WIN</footer>
+ </div>
+ <!-- PROMOTION CHOOSER -->
+ <div class="promo-modal" id="promotionModal">
+   <div class="promo-card">
+     <h2>Choose Promotion</h2>
+     <p class="muted">Select the piece for your pawn.</p>
+     <div class="promo-options">
+       <button class="btn" onclick="choosePromotion('q')">♕</button>
+       <button class="btn" onclick="choosePromotion('r')">♖</button>
+       <button class="btn" onclick="choosePromotion('b')">♗</button>
+       <button class="btn" onclick="choosePromotion('n')">♘</button>
+     </div>
+     <button class="btn secondary full" onclick="closePromotion()">Cancel</button>
+   </div>
+ </div>
+ <div class="toast" id="toast"></div>
+ <script>
+ /* =====================================================
+    1. LIBRARY LOADER
+    ===================================================== */
+ function loadScript(url){
+   return new Promise(function(resolve,reject){
+     var script=document.createElement("script");
+     var settled=false;
+     var timer=setTimeout(function(){
+       if(settled)return;
+       settled=true;script.remove();
+       reject(new Error("Timed out loading "+url));
+     },12000);
+     script.src=url;
+     script.async=true;
+     script.onload=function(){
+       if(settled)return;settled=true;clearTimeout(timer);resolve(true);
+     };
+     script.onerror=function(){
+       if(settled)return;settled=true;clearTimeout(timer);script.remove();
+       reject(new Error("Could not load "+url));
+     };
+     document.head.appendChild(script);
+   });
+ }
+ async function loadChessEngine(){
+   // This app uses the classic chess.js 0.10.x API (game_over, in_check, etc.).
+   // Try several browser-ready builds of that same API.
+   var sources=[
+     "https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js",
+     "https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.2/chess.js",
+     "https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.js",
+     "https://unpkg.com/chess.js@0.10.3/chess.js",
+     "https://raw.githubusercontent.com/jhlywa/chess.js/v0.10.3/chess.js"
+   ];
+   if(typeof window.Chess==="function")return true;
+   var failures=[];
+   for(var i=0;i<sources.length;i++){
+     try{
+       await loadScript(sources[i]);
+       if(typeof window.Chess==="function"){
+         // Verify the loaded script exposes the exact API used by this app.
+         var testGame=new window.Chess();
+         if(typeof testGame.game_over==="function" &&
+            typeof testGame.in_check==="function" &&
+            typeof testGame.moves==="function") return true;
+         throw new Error("Loaded chess.js build has an incompatible API.");
+       }
+       throw new Error("Script loaded but did not expose window.Chess.");
+     }catch(error){
+       failures.push(sources[i]);
+       console.warn("Chess.js source failed:",sources[i],error);
+     }
+   }
+   throw new Error("Chess.js could not load. Failed sources: "+failures.join(", "));
+ }
+ async function loadPeerEngine(){
+   if(typeof window.Peer==="function")return true;
+   var sources=[
+     "https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js",
+     "https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js",
+     "https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"
+   ];
+   for(var i=0;i<sources.length;i++){
+     try{
+       await loadScript(sources[i]);
+       if(typeof window.Peer==="function")return true;
+     }catch(error){
+       console.warn("PeerJS CDN failed:",sources[i]);
+     }
+   }
+   throw new Error("PeerJS could not load.");
+ }
+ /* =====================================================
+    2. GAME VARIABLES
+    ===================================================== */
+ var game=null;
+ var engineReady=false;
+ var selectedSquare=null;
+ var legalTargets=[];
+ var boardFlipped=false;
+ var gameMode="ai";
+ var aiColor="b";
+ var difficulty=2;
+ var aiBusy=false;
+ var aiTimer=null;
+ var pendingPromotion=null;
+ var peer=null;
+ var connection=null;
+ var reconnectTimer=null;
+ var reconnectAttempts=0;
+ var reconnecting=false;
+ var connectionAttemptAt=0;
+ var intentionalDisconnect=false;
+ var roomCode="";
+ var onlineRole="";
+ var onlineReady=false;
+ var onlineOpponentName="Waiting for player";
+ var lastMove=null;
+ var playerProfile={name:"Player",emoji:"😊"};
+ var unreadMessages=0;
+ var onlineActiveTab="board";
+ var onlineBoardElement=null;
+ var recordedGameResult=false;
+ var gameResultKey="";
+ var winStats={};
+ var lastAnnouncedAlert="";
+ var pieceGlyph={
+   w:{
+     k:"♔",q:"♕",r:"♖",b:"♗",n:"♘",p:"♙"
+   },
+   b:{
+     k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟︎"
+   }
+ };
+ var pieceValue={p:100,n:320,b:330,r:500,q:900,k:20000};
+ /* =====================================================
+    PROFILE, LOCAL STATS AND CHAT
+    ===================================================== */
+ var selectedProfileEmoji="😊";
+ function safeStorageGet(key){
+   try{return window.localStorage ? localStorage.getItem(key) : null;}
+   catch(error){console.warn("Local storage is unavailable:",error);return null;}
+ }
+ function safeStorageSet(key,value){
+   try{if(window.localStorage)localStorage.setItem(key,value);return true;}
+   catch(error){console.warn("Could not save "+key+":",error);return false;}
+ }
+ function loadProfile(){
+   var savedText=safeStorageGet("chessArenaProfile");
+   try{
+     var saved=JSON.parse(savedText||"null");
+     if(saved&&saved.name){playerProfile=saved;}
+     winStats=JSON.parse(safeStorageGet("chessArenaWins")||"{}")||{};
+   }catch(e){playerProfile={name:"Player",emoji:"😊"};winStats={};}
+   var gate=byId("profileGate");
+   if(gate)gate.style.display=savedText?"none":"flex";
+   selectedProfileEmoji=playerProfile.emoji||"😊";
+   updateProfileUI();
+ }
+ function saveProfile(){
+   var name=(byId("profileName").value||"").trim().slice(0,18);
+   if(!name){toast("Please enter your name.");return;}
+   playerProfile={name:name,emoji:selectedProfileEmoji};
+   safeStorageSet("chessArenaProfile",JSON.stringify(playerProfile));
+   byId("profileGate").style.display="none";
+   updateProfileUI();
+ }
+ function updateProfileUI(){
+   if(byId("headerGreeting"))byId("headerGreeting").innerHTML=playerProfile.emoji+" Hi, "+escapeHTML(playerProfile.name);
+   if(byId("homeWelcome"))byId("homeWelcome").innerHTML="Hi, <span>"+escapeHTML(playerProfile.name)+"</span> "+playerProfile.emoji;
+   if(byId("whitePlayer")&&gameMode!=="online")byId("whitePlayer").textContent=gameMode==="ai"?(aiColor==="w"?"Computer":playerProfile.name):playerProfile.name;
+   if(byId("blackPlayer")&&gameMode!=="online")byId("blackPlayer").textContent=gameMode==="ai"?(aiColor==="b"?"Computer":"Computer"): "Local friend";
+   renderWinCounts();
+ }
+ function escapeHTML(value){
+   return String(value).replace(/[&<>"']/g,function(c){
+     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+   });
+ }
+ function renderWinCounts(){
+   var whiteName=byId("whitePlayer")?byId("whitePlayer").textContent:playerProfile.name;
+   var blackName=byId("blackPlayer")?byId("blackPlayer").textContent:"Computer";
+   if(byId("whiteWins"))byId("whiteWins").textContent="🏆 "+Number(winStats[whiteName]||0);
+   if(byId("blackWins"))byId("blackWins").textContent="🏆 "+Number(winStats[blackName]||0);
+ }
+ function recordWinner(winnerColor){
+   if(recordedGameResult||!game||!game.game_over()||!game.in_checkmate())return;
+   recordedGameResult=true;
+   var winnerName;
+   if(gameMode==="ai")winnerName=winnerColor===aiColor?"Computer":playerProfile.name;
+   else if(gameMode==="local")winnerName=winnerColor==="w"?playerProfile.name:"Local friend";
+   else winnerName=winnerColor==="w"?(onlineRole==="host"?playerProfile.name:onlineOpponentName):(onlineRole==="guest"?playerProfile.name:onlineOpponentName);
+   winStats[winnerName]=Number(winStats[winnerName]||0)+1;
+   safeStorageSet("chessArenaWins",JSON.stringify(winStats));
+   renderWinCounts();
+ }
+ function addChatMessage(name,message,mine){
+   var box=byId("chatMessages");if(!box)return;
+   var empty=box.querySelector(".muted");if(empty)box.innerHTML="";
+   var item=document.createElement("div");item.className="chat-bubble"+(mine?" mine":"");
+   var who=document.createElement("small");who.textContent=name;
+   var body=document.createElement("div");body.textContent=message;
+   item.appendChild(who);item.appendChild(body);box.appendChild(item);box.scrollTop=box.scrollHeight;
+   if(!mine && onlineActiveTab!=="chat"){
+     unreadMessages++;
+     updateUnreadBadge();
+   }
+ }
+ function updateUnreadBadge(){
+   var badge=byId("unreadCount");if(!badge)return;
+   badge.textContent=unreadMessages>99?"99+":String(unreadMessages);badge.style.display=unreadMessages?"inline-block":"none";
+ }
+ function sendChat(){
+   var input=byId("chatInput");if(!input)return;
+   var message=(input.value||"").trim();
+   if(!message)return;
+   if(!onlineReady){toast("Connect to an opponent before chatting.");return;}
+   sendOnline({type:"chat",name:playerProfile.name,emoji:playerProfile.emoji,message:message});
+   addChatMessage("You",message,true);input.value="";
+ }
+ function cleanOnlinePlayerName(name){
+   var cleaned=String(name||"").replace(/\s+/g," ").trim().slice(0,18);
+   return cleaned||"Online Player";
+ }
+ function updateOnlinePlayerNames(){
+   var waiting=onlineOpponentName||"Waiting for player";
+   var whiteName=onlineRole==="host"?playerProfile.name:waiting;
+   var blackName=onlineRole==="guest"?playerProfile.name:waiting;
+   if(byId("onlineWhitePlayer"))byId("onlineWhitePlayer").textContent=whiteName;
+   if(byId("onlineBlackPlayer"))byId("onlineBlackPlayer").textContent=blackName;
+   if(byId("whitePlayer"))byId("whitePlayer").textContent=whiteName;
+   if(byId("blackPlayer"))byId("blackPlayer").textContent=blackName;
+ }
+ function renderOnlineBoard(){
+   if(!game||!byId("onlineChessBoard"))return;
+   var el=byId("onlineChessBoard");
+   el.innerHTML="";
+   var position=game.board();
+   var rows=boardFlipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7];
+   var cols=boardFlipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7];
+   for(var ri=0;ri<8;ri++){
+     for(var ci=0;ci<8;ci++){
+       var r=rows[ri],c=cols[ci];
+       var squareName="abcdefgh"[c]+(8-r);
+       var piece=position[r][c];
+       var sq=document.createElement("button");
+       sq.type="button";
+       sq.className="square "+((r+c)%2===0?"light":"dark");
+       sq.dataset.square=squareName;
+       sq.setAttribute("aria-label",squareName+(piece?" "+piece.color+" "+piece.type:" empty"));
+       if(selectedSquare===squareName)sq.classList.add("selected");
+       if(lastMove&&(lastMove.from===squareName||lastMove.to===squareName)){
+         sq.classList.add("last");
+       }
+       if(piece){
+         sq.textContent=pieceGlyph[piece.color][piece.type];
+         sq.classList.add(piece.color==="w"?"white-piece":"black-piece");
+       }
+       if(legalTargets.indexOf(squareName)!==-1){
+         var marker=document.createElement("span");
+         marker.className=piece?"capture":"dot";
+         sq.appendChild(marker);
+       }
+       if(ci===0){
+         var rank=document.createElement("span");
+         rank.className="coord";
+         rank.textContent=8-r;
+         sq.appendChild(rank);
+       }
+       if(ri===7){
+         var file=document.createElement("span");
+         file.className="coord";
+         file.style.left="auto";file.style.right="3px";
+         file.style.top="auto";file.style.bottom="2px";
+         file.textContent="abcdefgh"[c];
+         sq.appendChild(file);
+       }
+       sq.addEventListener("click",function(){onSquareClick(this.dataset.square);});
+       el.appendChild(sq);
+     }
+   }
+   if(game.in_check()){
+     var boardState=game.board();
+     for(var rr=0;rr<8;rr++){
+       for(var cc=0;cc<8;cc++){
+         var currentPiece=boardState[rr][cc];
+         if(currentPiece&&currentPiece.type==="k"&&currentPiece.color===game.turn()){
+           var kingSquare="abcdefgh"[cc]+(8-rr);
+           var checked=el.querySelector('[data-square="'+kingSquare+'"]');
+           if(checked)checked.classList.add("check");
+         }
+       }
+     }
+   }
+   byId("onlineGameStatus").textContent=game.in_checkmate()?"Checkmate!":game.in_check()?"Check!":game.turn()==="w"?"White to move":"Black to move";
+   byId("onlineGameMessage").textContent=game.in_checkmate()?(game.turn()==="w"?"Black wins.":"White wins."):"";
+   byId("onlineWhiteCaptured").textContent=byId("whiteCaptured").textContent;
+   byId("onlineBlackCaptured").textContent=byId("blackCaptured").textContent;
+   updateOnlinePlayerNames();
+ }
+ function switchOnlineTab(tab){
+   if(tab!=="board"&&tab!=="chat")return;
+   onlineActiveTab=tab;
+   var boardTab=byId("onlineBoardTab"),chatTab=byId("onlineChatTab");
+   var boardPanel=byId("onlineBoardPanel"),chatPanel=byId("onlineChatPanel");
+   if(boardTab){boardTab.classList.toggle("active",tab==="board");boardTab.setAttribute("aria-selected",tab==="board"?"true":"false");}
+   if(chatTab){chatTab.classList.toggle("active",tab==="chat");chatTab.setAttribute("aria-selected",tab==="chat"?"true":"false");}
+   if(boardPanel)boardPanel.classList.toggle("active",tab==="board");
+   if(chatPanel)chatPanel.classList.toggle("active",tab==="chat");
+   if(tab==="chat"){
+     markOnlineChatRead();
+     var box=byId("chatMessages");if(box)box.scrollTop=box.scrollHeight;
+     setTimeout(function(){if(byId("chatInput"))byId("chatInput").focus();},0);
+   }else if(gameMode==="online"){
+     renderOnlineBoard();
+   }
+ }
+ function markOnlineChatRead(){unreadMessages=0;updateUnreadBadge();}
+ /* =====================================================
+    3. COMMON UI FUNCTIONS
+    ===================================================== */
+ function byId(id){return document.getElementById(id)}
+ function toast(message){
+   var el=byId("toast");
+   if(!el)return;
+   el.textContent=message;
+   el.style.display="block";
+   clearTimeout(toast.timer);
+   toast.timer=setTimeout(function(){el.style.display="none"},2400);
+ }
+ function showPage(name){
+   document.querySelectorAll(".page").forEach(function(p){p.classList.remove("active");});
+   var target=byId("page-"+name);
+   if(target)target.classList.add("active");
+ }
+ function goHome(){
+   if(gameMode==="online"&&onlineReady){toast("Disconnect from the online match before leaving.");return;}
+   showPage("home");
+ }
+ function openOnlineLobby(){
+   byId("onlineLobbyWrap").style.display="block";
+   byId("onlineLobbyWrap").scrollIntoView({behavior:"smooth",block:"start"});
+ }
+ function openGameScreen(){
+   byId("standardGameView").style.display=gameMode==="online"?"none":"block";
+   byId("onlineGameView").style.display=gameMode==="online"?"block":"none";
+   byId("gameScreenTitle").textContent=gameMode==="online"?"Online Match":gameMode==="local"?"Local Match":"Computer Match";
+   showPage("game");
+   if(gameMode==="online"){switchOnlineTab(onlineActiveTab||"board");renderOnlineBoard();}
+ }
+ function setStatus(text,message){
+   if(byId("gameStatus"))byId("gameStatus").textContent=text;
+   if(byId("gameMessage"))byId("gameMessage").textContent=message||"";
+ }
+ function updateConnectionStatus(text){
+   var el=byId("connectionStatus");
+   if(el)el.textContent=text;
+ }
+ /* =====================================================
+    4. STARTUP
+    ===================================================== */
+ async function initialize(){
+   loadProfile();
+   document.querySelectorAll("#emojiGrid button").forEach(function(btn){
+     btn.addEventListener("click",function(){
+       selectedProfileEmoji=this.dataset.emoji;
+       document.querySelectorAll("#emojiGrid button").forEach(function(b){b.classList.toggle("active",b===btn);});
+     });
+   });
+   if(byId("profileName"))byId("profileName").value=playerProfile.name==="Player"?"":playerProfile.name;
+   setStatus("Loading chess engine...","Trying available Chess.js sources.");
+   try{
+     await loadChessEngine();
+     game=new Chess();
+     engineReady=true;
+     setStatus("Ready to play","Select a piece and then a highlighted square.");
+     renderAll();
+     updateModeInfo();
+     toast("Chess engine loaded successfully.");
+   }catch(error){
+     console.error(error);
+     setStatus("Chess engine unavailable","Chess.js could not be downloaded. Check your internet connection or script-blocking settings, then retry.");
+     if(byId("chessBoard")){
+       byId("chessBoard").innerHTML=
+         '<div style="grid-column:1/-1;padding:30px;text-align:center;color:white">Chess.js could not load.<br><br>Connect to the internet and press Retry.</div>';
+     }
+     var retry=document.createElement("button");
+     retry.className="btn full";
+     retry.type="button";
+     retry.textContent="↻ Retry loading chess engine";
+     retry.style.marginTop="12px";
+     retry.onclick=function(){location.reload();};
+     var boardWrap=document.querySelector(".board-wrap");
+     if(boardWrap && !byId("retryChessEngine")){retry.id="retryChessEngine";boardWrap.appendChild(retry);}
+     toast("Chess.js failed to load.");
+   }
+ }
+ /* =====================================================
+    5. BOARD RENDERING
+    ===================================================== */
+ function renderBoard(){
+   if(!game)return;
+   var board=byId("chessBoard");
+   board.innerHTML="";
+   var position=game.board();
+   var rows=boardFlipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7];
+   var cols=boardFlipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7];
+   for(var ri=0;ri<8;ri++){
+     for(var ci=0;ci<8;ci++){
+       var r=rows[ri],c=cols[ci];
+       var squareName="abcdefgh"[c]+(8-r);
+       var piece=position[r][c];
+       var square=document.createElement("button");
+       square.type="button";
+       square.className="square "+((r+c)%2===0?"light":"dark");
+       square.dataset.square=squareName;
+       square.setAttribute("aria-label",squareName+(piece?" "+piece.color+" "+piece.type:" empty"));
+       if(selectedSquare===squareName)square.classList.add("selected");
+       if(lastMove&&(lastMove.from===squareName||lastMove.to===squareName)){
+         square.classList.add("last");
+       }
+       if(piece){
+         square.textContent=pieceGlyph[piece.color][piece.type];
+         square.classList.add(piece.color==="w"?"white-piece":"black-piece");
+       }
+       if(legalTargets.indexOf(squareName)!==-1){
+         var marker=document.createElement("span");
+         marker.className=piece?"capture":"dot";
+         square.appendChild(marker);
+       }
+       if(ci===0){
+         var coord=document.createElement("span");
+         coord.className="coord";
+         coord.textContent=8-r;
+         square.appendChild(coord);
+       }
+       if(ri===7){
+         var fileCoord=document.createElement("span");
+         fileCoord.className="coord";
+         fileCoord.style.left="auto";fileCoord.style.right="3px";
+         fileCoord.style.top="auto";fileCoord.style.bottom="2px";
+         fileCoord.textContent="abcdefgh"[c];
+         square.appendChild(fileCoord);
+       }
+       square.onclick=function(){
+         onSquareClick(this.dataset.square);
+       };
+       board.appendChild(square);
+     }
+   }
+   var checkedKing=null;
+   if(game.in_check()){
+     var b=game.board();
+     for(var rr=0;rr<8;rr++){
+       for(var cc=0;cc<8;cc++){
+         var p=b[rr][cc];
+         if(p&&p.type==="k"&&p.color===game.turn()){
+           checkedKing="abcdefgh"[cc]+(8-rr);
+         }
+       }
+     }
+     if(checkedKing){
+       var checkSquare=board.querySelector('[data-square="'+checkedKing+'"]');
+       if(checkSquare)checkSquare.classList.add("check");
+     }
+   }
+ }
+ function renderStatus(){
+   if(!game)return;
+   var text="";
+   var message="";
+   var alertType="";
+   var sideName=game.turn()==="w"?"White":"Black";
+   if(game.in_checkmate()){
+     text="CHECKMATE!";
+     message=(game.turn()==="w"?"Black":"White")+" wins. The "+sideName+" king has no legal escape.";
+     alertType="checkmate";
+   }else if(game.in_stalemate()){
+     text="Draw — Stalemate";
+     message="No legal moves are available.";
+   }else if(game.insufficient_material()){
+     text="Draw — Insufficient Material";
+     message="Neither side has enough material to checkmate.";
+   }else if(game.in_threefold_repetition()){
+     text="Draw — Threefold Repetition";
+     message="The same position has occurred three times.";
+   }else if(game.in_draw()){
+     text="Game drawn";
+     message="The game has ended in a draw.";
+   }else{
+     text=sideName+" to move";
+     if(game.in_check()){
+       text="CHECK! "+sideName+" king is under attack";
+       message="Your king is in check. Move the king, block the attack, or capture the attacking piece.";
+       alertType="check";
+     }else{
+       message="Choose a legal move.";
+     }
+   }
+   if(gameMode==="ai"&&!game.game_over()&&game.turn()===aiColor&&aiBusy){
+     text="Computer thinking...";
+     message="Please wait for the computer's move.";
+   }
+   var infoBox=byId("gameInfoBox");
+   if(infoBox){
+     infoBox.classList.toggle("check-warning",alertType==="check");
+     infoBox.classList.toggle("checkmate-warning",alertType==="checkmate");
+   }
+   var statusEl=byId("gameStatus");
+   if(statusEl){
+     statusEl.innerHTML="";
+     if(alertType){
+       var icon=document.createElement("span");
+       icon.className="status-icon";
+       icon.textContent=alertType==="checkmate"?"♟":"⚠";
+       statusEl.appendChild(icon);
+     }
+     statusEl.appendChild(document.createTextNode(text));
+   }
+   if(byId("gameMessage"))byId("gameMessage").textContent=message;
+   // Announce only once for each checked position, not on every UI refresh.
+   if(alertType){
+     var alertKey=alertType+":"+game.fen();
+     if(alertKey!==lastAnnouncedAlert){
+       lastAnnouncedAlert=alertKey;
+       toast(alertType==="checkmate"?"♟ CHECKMATE! "+message:"⚠ CHECK! "+sideName+" king is under attack!");
+     }
+   }
+   if(byId("whiteBar"))byId("whiteBar").classList.toggle("current",game.turn()==="w"&&!game.game_over());
+   if(byId("blackBar"))byId("blackBar").classList.toggle("current",game.turn()==="b"&&!game.game_over());
+ }
+ function renderHistory(){
+   // History panel is intentionally not part of the two-screen interface.
+   // Keep this function safe if the panel is added back in a later version.
+   var container=byId("moveHistory");
+   if(!container || !game)return;
+   var history=game.history();
+   container.innerHTML="";
+   if(history.length===0){
+     container.innerHTML='<div class="muted">No moves yet.</div>';
+     return;
+   }
+   for(var i=0;i<history.length;i+=2){
+     var row=document.createElement("div");
+     row.className="move-row";
+     var number=document.createElement("span");
+     number.textContent=(Math.floor(i/2)+1)+".";
+     var white=document.createElement("span");
+     white.textContent=history[i]||"";
+     var black=document.createElement("span");
+     black.textContent=history[i+1]||"";
+     row.appendChild(number);
+     row.appendChild(white);
+     row.appendChild(black);
+     container.appendChild(row);
+   }
+   container.scrollTop=container.scrollHeight;
+ }
+ function renderCaptured(){
+   var history=game.history({verbose:true});
+   var whiteTaken=[];
+   var blackTaken=[];
+   history.forEach(function(move){
+     if(move.captured){
+       var capturedColor=move.color==="w"?"b":"w";
+       var glyph=pieceGlyph[capturedColor][move.captured];
+       if(move.color==="w")whiteTaken.push(glyph);
+       else blackTaken.push(glyph);
+     }
+   });
+   byId("whiteCaptured").textContent=whiteTaken.join(" ")||"—";
+   byId("blackCaptured").textContent=blackTaken.join(" ")||"—";
+   if(gameMode==="online"){switchOnlineTab(onlineActiveTab||"board");renderOnlineBoard();}
+ }
+ function renderAll(){
+   if(!game)return;
+   renderBoard();
+   renderStatus();
+   renderHistory();
+   renderCaptured();
+ }
+ /* =====================================================
+    6. PLAYER MOVEMENT
+    ===================================================== */
+ function clearSelection(){
+   selectedSquare=null;
+   legalTargets=[];
+ }
+ function renderActiveBoard(){
+   if(gameMode==="online"){switchOnlineTab(onlineActiveTab||"board");renderOnlineBoard();}
+   else renderBoard();
+ }
+ function onSquareClick(square){
+   if(!engineReady||!game||game.game_over()||aiBusy)return;
+   if(gameMode==="online"&&!onlineReady){
+     toast("Waiting for the other player.");
+     return;
+   }
+   if(gameMode==="online"&&
+      ((onlineRole==="host"&&game.turn()!=="w")||
+       (onlineRole==="guest"&&game.turn()!=="b"))){
+     toast("Wait for your opponent's move.");
+     return;
+   }
+   if(gameMode==="ai"&&game.turn()===aiColor){
+     toast("Wait for the computer.");
+     return;
+   }
+   var piece=game.get(square);
+   if(selectedSquare){
+     if(square===selectedSquare){
+       clearSelection();
+       renderActiveBoard();
+       return;
+     }
+     var legal=game.moves({square:selectedSquare,verbose:true});
+     var matching=legal.filter(function(m){return m.to===square});
+     if(matching.length){
+       var promotionMove=matching.find(function(m){return m.promotion});
+       if(promotionMove){
+         pendingPromotion={from:selectedSquare,to:square};
+         openPromotion();
+         return;
+       }
+       makeMove(selectedSquare,square);
+       return;
+     }
+   }
+   if(piece&&piece.color===game.turn()){
+     selectedSquare=square;
+     legalTargets=game.moves({square:square,verbose:true}).map(function(m){return m.to});
+   }else{
+     clearSelection();
+   }
+   renderActiveBoard();
+ }
+ function makeMove(from,to,promotion){
+   if(!game)return false;
+   var move={from:from,to:to};
+   if(promotion)move.promotion=promotion;
+   var result=game.move(move);
+   if(!result){
+     toast("Illegal move.");
+     return false;
+   }
+   lastMove={from:result.from,to:result.to};
+   clearSelection();
+   closePromotion();
+   renderAll();
+   if(gameMode==="online"){
+     sendOnlineMove(result.san);
+   }
+   if(gameMode==="ai"&&!game.game_over()){
+     if(game.turn()===aiColor)scheduleAI();
+   }
+   return true;
+ }
+ function openPromotion(){
+   byId("promotionModal").classList.add("show");
+ }
+ function closePromotion(){
+   byId("promotionModal").classList.remove("show");
+   pendingPromotion=null;
+ }
+ function choosePromotion(piece){
+   if(!pendingPromotion)return;
+   var move=pendingPromotion;
+   closePromotion();
+   makeMove(move.from,move.to,piece);
+ }
+ /* =====================================================
+    7. COMPUTER PLAYER
+    ===================================================== */
+ function evaluatePosition(chess){
+   var board=chess.board();
+   var score=0;
+   for(var r=0;r<8;r++){
+     for(var c=0;c<8;c++){
+       var p=board[r][c];
+       if(!p)continue;
+       var value=pieceValue[p.type]||0;
+       var center=3.5-Math.abs(3.5-c)+3.5-Math.abs(3.5-r);
+       value+=center*3;
+       score+=p.color==="w"?value:-value;
+     }
+   }
+   return score;
+ }
+ function minimax(chess,depth,alpha,beta,maximizing){
+   if(depth===0||chess.game_over()){
+     if(chess.in_checkmate()){
+       return chess.turn()==="w"?-100000:100000;
+     }
+     return evaluatePosition(chess);
+   }
+   var moves=chess.moves({verbose:true});
+   if(maximizing){
+     var best=-Infinity;
+     for(var i=0;i<moves.length;i++){
+       var next=new Chess(chess.fen());
+       next.move(moves[i].san);
+       var score=minimax(next,depth-1,alpha,beta,false);
+       best=Math.max(best,score);
+       alpha=Math.max(alpha,best);
+       if(beta<=alpha)break;
+     }
+     return best;
+   }else{
+     var bestMin=Infinity;
+     for(var j=0;j<moves.length;j++){
+       var nextMin=new Chess(chess.fen());
+       nextMin.move(moves[j].san);
+       var scoreMin=minimax(nextMin,depth-1,alpha,beta,true);
+       bestMin=Math.min(bestMin,scoreMin);
+       beta=Math.min(beta,bestMin);
+       if(beta<=alpha)break;
+     }
+     return bestMin;
+   }
+ }
+ function chooseAIMove(){
+   var moves=game.moves({verbose:true});
+   if(!moves.length)return null;
+   if(difficulty===1){
+     return moves[Math.floor(Math.random()*moves.length)];
+   }
+   var bestMove=null;
+   var bestScore=aiColor==="w"?-Infinity:Infinity;
+   var depth=difficulty===2?2:3;
+   for(var i=0;i<moves.length;i++){
+     var copy=new Chess(game.fen());
+     copy.move(moves[i].san);
+     var score=minimax(
+       copy,depth-1,-Infinity,Infinity,copy.turn()==="w"
+     );
+     if(aiColor==="w"&&score>bestScore){
+       bestScore=score;
+       bestMove=moves[i];
+     }
+     if(aiColor==="b"&&score<bestScore){
+       bestScore=score;
+       bestMove=moves[i];
+     }
+   }
+   return bestMove||moves[Math.floor(Math.random()*moves.length)];
+ }
+ function scheduleAI(){
+   if(aiTimer)clearTimeout(aiTimer);
+   aiBusy=true;
+   renderStatus();
+   aiTimer=setTimeout(function(){
+     if(!game||game.game_over()||game.turn()!==aiColor){
+       aiBusy=false;
+       return;
+     }
+     try{
+       var move=chooseAIMove();
+       aiBusy=false;
+       if(move){
+         makeMove(move.from,move.to,move.promotion);
+       }else{
+         renderAll();
+       }
+     }catch(error){
+       console.error("AI error:",error);
+       aiBusy=false;
+       toast("Computer move failed.");
+       renderAll();
+     }
+   },350);
+ }
+ /* =====================================================
+    8. GAME MODES AND CONTROLS
+    ===================================================== */
+ function startMode(mode){
+   if(!engineReady)return;
+   if(gameMode==="online")disconnectOnline();
+   if(aiTimer)clearTimeout(aiTimer);
+   aiBusy=false;
+   gameMode=mode;
+   newGame();
+   updateModeInfo();
+   openGameScreen();
+ }
+ function updateModeInfo(){
+   var text=gameMode==="ai"?"Computer":gameMode==="local"?"Two players":"Online";
+   if(byId("modeInfo"))byId("modeInfo").textContent="Mode: "+text;
+   byId("whitePlayer").textContent=
+     gameMode==="ai"?(aiColor==="w"?"Computer":playerProfile.name):
+     gameMode==="online"?(onlineRole==="host"?playerProfile.name:onlineOpponentName):
+     playerProfile.name;
+   byId("blackPlayer").textContent=
+     gameMode==="ai"?(aiColor==="b"?"Computer":playerProfile.name):
+     gameMode==="online"?(onlineRole==="guest"?playerProfile.name:onlineOpponentName):
+     "Local friend";
+   renderWinCounts();
+   if(gameMode==="online"){
+     updateOnlinePlayerNames();
+     renderOnlineBoard();
+   }
+ }
+ function newGame(){
+   if(!engineReady)return;
+   if(gameMode==="online"&&onlineRole==="guest"){
+     toast("Only the room host can restart the online match.");
+     return;
+   }
+   if(aiTimer)clearTimeout(aiTimer);
+   aiBusy=false;
+   game.reset();
+   recordedGameResult=false;
+   lastMove=null;
+   clearSelection();
+   closePromotion();
+   if(gameMode==="ai" && byId("playColor")){
+     aiColor=byId("playColor").value;
+   }
+   renderAll();
+   updateModeInfo();
+   if(gameMode==="ai"&&game.turn()===aiColor){
+     scheduleAI();
+   }
+   if(gameMode==="online"&&onlineReady&&onlineRole==="host"){
+     sendOnline({type:"restart"});
+   }
+ }
+ function undoMove(){
+   if(!engineReady||!game)return;
+   if(gameMode==="online"){
+     toast("Undo is disabled in online matches.");
+     return;
+   }
+   if(aiTimer)clearTimeout(aiTimer);
+   aiBusy=false;
+   if(gameMode==="ai"){
+     // Undo the human/computer pair when the computer has replied;
+     // otherwise undo the pending human move only.
+     if(game.turn()===aiColor){
+       if(game.history().length)game.undo();
+     }else{
+       if(game.history().length)game.undo();
+       if(game.history().length)game.undo();
+     }
+   }else if(game.history().length){
+     game.undo();
+   }
+   lastMove=null;
+   clearSelection();
+   renderAll();
+ }
+ function flipBoard(){
+   boardFlipped=!boardFlipped;
+   renderActiveBoard();
+ }
+ function applySettings(){
+   if(byId("difficulty"))difficulty=Number(byId("difficulty").value);
+   if(byId("playColor"))aiColor=byId("playColor").value;
+   startMode("ai");
+   toast("Settings applied.");
+ }
+ /* =====================================================
+    9. ONLINE MULTIPLAYER
+    ===================================================== */
+ function randomRoomCode(){
+   return Math.random().toString(36).substring(2,8).toUpperCase();
+ }
+ async function createRoom(){
+   if(!engineReady)return;
+   disconnectOnline();
+   intentionalDisconnect=false;
+   try{
+     await loadPeerEngine();
+     roomCode=randomRoomCode();
+     onlineRole="host";
+     onlineOpponentName="Waiting for player";
+     gameMode="online";
+     aiBusy=false;
+     lastMove=null;
+     game.reset();
+     recordedGameResult=false;
+     unreadMessages=0;updateUnreadBadge();onlineActiveTab="board";
+     byId("onlineMatchLayout").style.display="none";
+     clearSelection();
+     renderAll();
+     updateModeInfo();
+     peer=new Peer("chess-arena-"+roomCode);
+     byId("roomCode").textContent=roomCode;
+     byId("onlineMessage").textContent="Creating room...";
+     peer.on("open",function(){
+       byId("onlineMessage").textContent="Room created. Share the code with your friend.";
+       updateConnectionStatus("● Room ready");
+       toast("Room created.");
+     });
+     peer.on("connection",function(conn){
+       if(connection && connection.open){
+         conn.close();
+         return;
+       }
+       if(connection){try{connection.close();}catch(e){} }
+       connection=conn;
+       setupConnection(conn);
+     });
+     peer.on("disconnected",function(){
+       if(intentionalDisconnect)return;
+       updateConnectionStatus("● Reconnecting...");
+       setOnlineMessage("Reconnecting to the chess service...");
+       try{if(peer && !peer.destroyed)peer.reconnect();}catch(e){console.warn(e);}
+     });
+     peer.on("error",function(error){
+       console.error(error);
+       byId("onlineMessage").textContent="Connection error: "+error.type;
+       toast("Online connection error.");
+     });
+     showPage("home");
+   }catch(error){
+     console.error(error);
+     toast("Unable to load online service. Check internet.");
+   }
+ }
+ async function joinRoom(){
+   if(!engineReady)return;
+   var code=byId("joinCode").value.trim().toUpperCase();
+   if(code.length!==6){
+     toast("Enter a valid 6-character room code.");
+     return;
+   }
+   disconnectOnline();
+   intentionalDisconnect=false;
+   try{
+     await loadPeerEngine();
+     roomCode=code;
+     onlineRole="guest";
+     onlineOpponentName="Waiting for player";
+     gameMode="online";
+     aiBusy=false;
+     lastMove=null;
+     game.reset();
+     recordedGameResult=false;
+     unreadMessages=0;updateUnreadBadge();onlineActiveTab="board";
+     byId("onlineMatchLayout").style.display="none";
+     clearSelection();
+     renderAll();
+     updateModeInfo();
+     peer=new Peer();
+     byId("onlineMessage").textContent="Connecting to room...";
+     byId("onlineMatchLayout").style.display="none";
+     updateConnectionStatus("● Connecting");
+     peer.on("open",function(){
+       connectGuestToHost();
+     });
+     peer.on("disconnected",function(){
+       if(intentionalDisconnect)return;
+       updateConnectionStatus("● Reconnecting...");
+       setOnlineMessage("Internet/signalling interrupted. Trying to reconnect...");
+       try{if(peer && !peer.destroyed)peer.reconnect();}catch(e){console.warn(e);}
+       scheduleOnlineReconnect();
+     });
+     peer.on("error",function(error){
+       console.error(error);
+       byId("onlineMessage").textContent="Unable to connect: "+error.type;
+       toast("Could not join room.");
+     });
+     showPage("home");
+   }catch(error){
+     console.error(error);
+     toast("Unable to load online service.");
+   }
+ }
+ function setOnlineMessage(message){
+   var el=byId("onlineMessage");
+   if(el)el.textContent=message;
+   var status=byId("onlineGameMessage");
+   if(status && gameMode==="online" && !onlineReady)status.textContent=message;
+ }
+ function connectGuestToHost(){
+   if(intentionalDisconnect || onlineRole!=="guest" || !peer || peer.destroyed || !navigator.onLine)return;
+   if(connection && (connection.open || connection._open))return;
+   if(connection && connectionAttemptAt && Date.now()-connectionAttemptAt<8000)return;
+   try{
+     if(connection){try{connection.close();}catch(e){} connection=null;}
+     connectionAttemptAt=Date.now();
+     connection=peer.connect("chess-arena-"+roomCode,{reliable:true});
+     setupConnection(connection);
+     setOnlineMessage("Trying to reconnect to room "+roomCode+"...");
+   }catch(error){
+     console.warn("Reconnect attempt failed:",error);
+     scheduleOnlineReconnect();
+   }
+ }
+ function scheduleOnlineReconnect(){
+   if(intentionalDisconnect || onlineRole!=="guest" || reconnectTimer)return;
+   if(!navigator.onLine){setOnlineMessage("Internet disconnected. Waiting for connection...");return;}
+   reconnectAttempts++;
+   var delay=Math.min(10000,1200*Math.pow(1.5,Math.min(reconnectAttempts,5)));
+   reconnectTimer=setTimeout(function(){
+     reconnectTimer=null;
+     if(intentionalDisconnect || onlineRole!=="guest")return;
+     if(peer && peer.disconnected){try{peer.reconnect();}catch(e){console.warn(e);}}
+     connectGuestToHost();
+   },delay);
+ }
+ function setupConnection(conn){
+   conn=conn||connection;
+   if(!conn)return;
+   connection=conn;
+   conn.on("open",function(){
+     if(connection!==conn)return;
+     reconnectAttempts=0;
+     connectionAttemptAt=0;
+     reconnecting=false;
+     if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null;}
+     onlineReady=true;
+     byId("onlineMatchLayout").style.display="grid";
+     byId("onlineLobbyWrap").style.display="none";
+     unreadMessages=0;updateUnreadBadge();onlineActiveTab="board";switchOnlineTab("board");
+     updateConnectionStatus("● Connected");
+     openGameScreen();
+     setOnlineMessage("Connected! You are playing online.");
+     toast("Online connection restored.");
+     sendOnline({type:"hello",name:playerProfile.name,emoji:playerProfile.emoji});
+     if(onlineRole==="host"){
+       sendOnline({type:"init",fen:game.fen(),lastMove:lastMove,name:playerProfile.name,emoji:playerProfile.emoji});
+     }
+   });
+   conn.on("data",function(data){
+     if(connection===conn)receiveOnline(data);
+   });
+   conn.on("close",function(){
+     if(connection!==conn)return;
+     connection=null;
+     connectionAttemptAt=0;
+     onlineReady=false;
+     updateConnectionStatus(navigator.onLine?"● Reconnecting...":"● Internet offline");
+     setOnlineMessage(navigator.onLine?"Connection interrupted. Reconnecting automatically...":"Internet disconnected. Waiting for internet...");
+     if(onlineRole==="guest")scheduleOnlineReconnect();
+     else toast("Opponent disconnected. Waiting for them to reconnect.");
+   });
+   conn.on("error",function(error){
+     console.warn("Peer connection error:",error);
+     if(onlineRole==="guest")scheduleOnlineReconnect();
+   });
+ }
+ function handleOnlineResume(){
+   if(intentionalDisconnect || !peer || !roomCode || !onlineRole)return;
+   if(!navigator.onLine){
+     onlineReady=false;
+     updateConnectionStatus("● Internet offline");
+     setOnlineMessage("Internet disconnected. The game will reconnect when internet returns.");
+     return;
+   }
+   if(peer.disconnected){try{peer.reconnect();}catch(e){console.warn(e);}}
+   if(onlineRole==="guest" && (!connection || !connection.open)){
+     if(connection){try{connection.close();}catch(e){} connection=null;}
+     connectGuestToHost();
+     scheduleOnlineReconnect();
+   }else if(onlineRole==="host" && (!connection || !connection.open)){
+     updateConnectionStatus("● Waiting for opponent");
+     setOnlineMessage("You are back online. Waiting for your opponent to reconnect...");
+   }
+ }
+ function sendOnline(data){
+   if(connection&&connection.open){
+     connection.send(data);
+   }
+ }
+ function sendOnlineMove(san){
+   sendOnline({type:"move",san:san});
+ }
+ function receiveOnline(data){
+   if(!data||!data.type)return;
+   if(data.type==="hello"){
+     onlineOpponentName=cleanOnlinePlayerName(data.name);
+     updateOnlinePlayerNames();
+     renderWinCounts();
+     renderOnlineBoard();
+     if(onlineRole==="host")sendOnline({type:"init",fen:game.fen(),lastMove:lastMove,name:playerProfile.name,emoji:playerProfile.emoji});
+     return;
+   }
+   if(data.type==="init"){
+     if(onlineRole==="guest"&&data.name){
+       onlineOpponentName=cleanOnlinePlayerName(data.name);
+       updateOnlinePlayerNames();
+     }
+     if(onlineRole==="guest"&&data.fen){
+       game.load(data.fen);
+       lastMove=data.lastMove||null;
+       clearSelection();
+       renderAll();
+       renderOnlineBoard();
+     }
+     return;
+   }
+   if(data.type==="move"){
+     if(!data.san)return;
+     var move=game.move(data.san);
+     if(!move){
+       toast("Received an invalid move. Match may be out of sync.");
+       return;
+     }
+     lastMove={from:move.from,to:move.to};
+     clearSelection();
+     renderAll();
+     renderOnlineBoard();
+     return;
+   }
+   if(data.type==="chat"){
+     if(typeof data.name==="string"&&data.name.trim()){
+       onlineOpponentName=cleanOnlinePlayerName(data.name);
+       updateOnlinePlayerNames();
+       renderWinCounts();
+     }
+     if(typeof data.message==="string"&&data.message.length<=300){
+       addChatMessage((data.emoji||"")+" "+(data.name||onlineOpponentName),data.message,false);
+     }
+     return;
+   }
+   if(data.type==="restart"){
+     game.reset();
+     recordedGameResult=false;
+     lastMove=null;
+     clearSelection();
+     renderAll();
+     renderOnlineBoard();
+     toast("Opponent restarted the game.");
+   }
+ }
+ function copyRoom(){
+   if(!roomCode){
+     toast("Create a room first.");
+     return;
+   }
+   if(navigator.clipboard&&navigator.clipboard.writeText){
+     navigator.clipboard.writeText(roomCode).then(function(){
+       toast("Room code copied.");
+     }).catch(function(){
+       window.prompt("Copy this room code:",roomCode);
+     });
+   }else{
+     window.prompt("Copy this room code:",roomCode);
+   }
+ }
+ function disconnectOnline(){
+   intentionalDisconnect=true;
+   onlineReady=false;
+   reconnectAttempts=0;
+   connectionAttemptAt=0;
+   reconnecting=false;
+   if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null;}
+   if(connection){
+     try{connection.close()}catch(error){}
+     connection=null;
+   }
+   if(peer){
+     try{peer.destroy()}catch(error){}
+     peer=null;
+   }
+   roomCode="";
+   onlineRole="";
+   onlineOpponentName="Waiting for player";
+   if(gameMode==="online"){
+     gameMode="local";
+     if(byId("modeInfo"))updateModeInfo();
+   }
+   if(byId("roomCode"))byId("roomCode").textContent="------";
+   if(byId("onlineMessage"))byId("onlineMessage").textContent="Not connected to another player.";
+   if(byId("onlineLobbyWrap"))byId("onlineLobbyWrap").style.display="block";
+   if(byId("onlineGameView"))byId("onlineGameView").style.display="none";
+   if(byId("standardGameView"))byId("standardGameView").style.display="block";
+   if(byId("onlineMatchLayout"))byId("onlineMatchLayout").style.display="none";
+   if(byId("page-game"))byId("page-game").classList.remove("active");
+   if(byId("page-home"))byId("page-home").classList.add("active");
+   updateConnectionStatus("● Offline");
+ }
+ /* Keep the match recoverable when Chrome backgrounds the tab or the network changes. */
+ window.addEventListener("online",function(){
+   if(onlineRole){updateConnectionStatus("● Reconnecting...");setOnlineMessage("Internet restored. Reconnecting...");handleOnlineResume();}
+ });
+ window.addEventListener("offline",function(){
+   if(onlineRole){onlineReady=false;updateConnectionStatus("● Internet offline");setOnlineMessage("Internet disconnected. Waiting for internet...");}
+ });
+ document.addEventListener("visibilitychange",function(){
+   if(!document.hidden)handleOnlineResume();
+ });
+ window.addEventListener("pageshow",function(){handleOnlineResume();});
+ window.addEventListener("beforeunload",function(event){
+   if(gameMode==="online" && onlineRole && !intentionalDisconnect){
+     event.preventDefault();
+     event.returnValue="An online chess match is active. Leaving may disconnect the game.";
+     return event.returnValue;
+   }
+ });
+ /* =====================================================
+    10. INITIALIZE
+    ===================================================== */
+ if(document.readyState==="loading"){
+   document.addEventListener("DOMContentLoaded",initialize,{once:true});
+ }else{
+   initialize();
+ }
+ document.addEventListener("keydown",function(e){
+   if(e.key==="Enter"&&document.activeElement===byId("chatInput"))sendChat();
+ });
+ </script>
+ </body>
+ </html>
